@@ -1,4 +1,6 @@
-import { AbandonBadge, isAbandonStep } from './AbandonBadge';
+import { AbandonBadge, isAbandonStep, isSecondAbandonStep } from './AbandonBadge';
+import { SECOND_FOLLOWUP_STEP } from '../data/autoFollowup';
+import { AGENT } from '../data/siteContent';
 import React, { useEffect, useMemo, useState } from 'react';
 import { X, Send, Loader2, CheckCircle2, AlertCircle, Mail, Settings } from 'lucide-react';
 import { Lead } from '../types';
@@ -8,6 +10,8 @@ interface Props {
   lead: Lead;
   onClose: () => void;
   onSent: (subject: string) => void;
+  /** Modèle à présélectionner à l'ouverture (ex. « relance2 », depuis le dossier) */
+  initialTemplateId?: string;
 }
 
 interface MailStatus {
@@ -42,7 +46,7 @@ const fillPreview = (text: string, lead: Lead) =>
     .replace(/\{PrixEstime\}/g, lead.estimatedValue ? `${lead.estimatedValue.toLocaleString('fr-FR')} €` : 'votre estimation')
     .replace(/\{Motif\}/g, lead.motive || 'votre projet');
 
-function templatesFor(lead: Lead): Array<{ id: string; label: string; subject: string; body: string }> {
+function templatesFor(lead: Lead): Array<{ id: string; label: string; subject: string; body: string; step?: string }> {
   const rdv = lead.meetingDate && lead.meetingTime ? `${new Date(`${lead.meetingDate}T12:00:00Z`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Paris' })} à ${lead.meetingTime}` : '';
   return [
     {
@@ -64,6 +68,13 @@ function templatesFor(lead: Lead): Array<{ id: string; label: string; subject: s
       body: "Bonjour {Prénom},\n\nMerci de m'avoir accueillie pour la visite de votre {TypeBien}. Je prépare l'avis de valeur et je reviens vers vous très vite pour vous le présenter.\n\nN'hésitez pas si une question vous revient d'ici là.",
     },
     {
+      id: 'relance2',
+      label: "Relance n°2 (abandon, vers J+10)",
+      step: SECOND_FOLLOWUP_STEP,
+      subject: 'Votre projet de vente à {Ville} : où en êtes-vous ?',
+      body: `Bonjour {Prénom},\n\nIl y a quelques jours, vous avez estimé votre {TypeBien} à {Ville} avec notre assistant. Je me permets de revenir vers vous, sans insister : peut-être n'avez-vous pas encore eu le temps d'y réfléchir, ou votre projet a évolué.\n\nSi vous le souhaitez, je vous propose toujours une visite offerte et sans engagement. Elle permet de voir ce qu'une estimation en ligne ne peut pas montrer (l'état, la luminosité, l'agencement) et de vous remettre un avis de valeur précis.\n\nSi ce n'est pas le bon moment, aucun souci : répondez simplement à ce message et je ne vous relancerai plus. Sinon, vous pouvez choisir un créneau ci-dessous ou m'appeler au ${AGENT.phone}.`,
+    },
+    {
       id: 'relance',
       label: 'Relance après un premier contact',
       subject: 'Où en est votre projet ?',
@@ -72,10 +83,13 @@ function templatesFor(lead: Lead): Array<{ id: string; label: string; subject: s
   ];
 }
 
-export const EmailComposer: React.FC<Props> = ({ lead, onClose, onSent }) => {
+export const EmailComposer: React.FC<Props> = ({ lead, onClose, onSent, initialTemplateId }) => {
   const templates = useMemo(() => templatesFor(lead), [lead]);
-  const [subject, setSubject] = useState(templates[0].subject);
-  const [message, setMessage] = useState(templates[0].body);
+  const first = templates.find((t) => t.id === initialTemplateId) || templates[0];
+  const [subject, setSubject] = useState(first.subject);
+  const [message, setMessage] = useState(first.body);
+  // Étiquette du message dans l'historique (la relance n°2 porte son propre repère « abandon n°2 »)
+  const [step, setStep] = useState<string>(first.step || 'E-mail personnalisé');
   const [status, setStatus] = useState<MailStatus | null>(null);
   const [history, setHistory] = useState<Sent[]>([]);
   const [sending, setSending] = useState(false);
@@ -120,7 +134,7 @@ export const EmailComposer: React.FC<Props> = ({ lead, onClose, onSent }) => {
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ leadId: lead.id, subject, message, step: 'E-mail personnalisé' }),
+        body: JSON.stringify({ leadId: lead.id, subject, message, step }),
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.success) {
@@ -171,7 +185,7 @@ export const EmailComposer: React.FC<Props> = ({ lead, onClose, onSent }) => {
             <p className="text-xs font-semibold uppercase tracking-wider text-stone-600 mb-2">Modèles</p>
             <div className="flex flex-wrap gap-2">
               {templates.map((t) => (
-                <button key={t.id} type="button" onClick={() => { setSubject(t.subject); setMessage(t.body); setResult(null); }} className="rounded-full border border-stone-300 hover:border-stone-900 px-3 py-1.5 text-xs font-medium text-stone-700">
+                <button key={t.id} type="button" onClick={() => { setSubject(t.subject); setMessage(t.body); setStep(t.step || 'E-mail personnalisé'); setResult(null); }} className="rounded-full border border-stone-300 hover:border-stone-900 px-3 py-1.5 text-xs font-medium text-stone-700">
                   {t.label}
                 </button>
               ))}
@@ -223,7 +237,7 @@ export const EmailComposer: React.FC<Props> = ({ lead, onClose, onSent }) => {
               <ul className="space-y-1.5 text-sm">
                 {history.map((h) => (
                   <li key={h.id} className="flex items-start justify-between gap-3">
-                    <span className="truncate text-stone-800">{isAbandonStep(h.step) && <AbandonBadge className="mr-1.5 align-middle" />}{fillPreview(h.subject || '(sans objet)', lead)}</span>
+                    <span className="truncate text-stone-800">{isAbandonStep(h.step) && <AbandonBadge second={isSecondAbandonStep(h.step)} className="mr-1.5 align-middle" />}{fillPreview(h.subject || '(sans objet)', lead)}</span>
                     <span className={`shrink-0 text-xs ${h.status === 'envoye' ? 'text-emerald-700' : 'text-rose-700'}`}>
                       {h.status === 'envoye' ? `envoyé ${h.sent_at ? new Date(h.sent_at).toLocaleDateString('fr-FR') : ''}` : `échec : ${h.error || ''}`}
                     </span>

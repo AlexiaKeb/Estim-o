@@ -30,7 +30,7 @@ import {
   getRevokedBefore,
 } from "./server/auth";
 import { leadChannel } from "./src/utils/channel";
-import { AUTO_FOLLOWUP_STEP, DEFAULT_AUTO_FOLLOWUP, type AutoFollowupConfig } from "./src/data/autoFollowup";
+import { AUTO_FOLLOWUP_STEP, SECOND_FOLLOWUP_STEP, DEFAULT_AUTO_FOLLOWUP, type AutoFollowupConfig } from "./src/data/autoFollowup";
 import { emailTextLength, isHtmlBody, plainToHtml, sanitizeEmailHtml } from "./src/utils/emailHtml";
 import { mailConfig, isMailConfigured, sendEmail, renderEmail, fillVariables } from "./server/mailer";
 import { toLead, pickCrm, leadsToCsv, isUuid as isUuidStr, mapTimeframe, mapMotive } from "./server/crm";
@@ -810,7 +810,7 @@ async function startServer() {
       await finish({ status: "erreur", error: "Fiche introuvable" });
       return { ok: false as const, error: "Fiche introuvable" };
     }
-    if (row.step === AUTO_FOLLOWUP_STEP) {
+    if (row.step === AUTO_FOLLOWUP_STEP || row.step === SECOND_FOLLOWUP_STEP) {
       // The reminder only makes sense for a visitor who has not booked (or been archived) in the meantime
       const { count } = await client.from("rendez_vous").select("id", { count: "exact", head: true }).eq("lead_id", lead.id).neq("statut", "annule");
       if (lead.statut === "rdv_pris" || lead.statut === "perdu" || (count || 0) > 0 || (lead.crm && lead.crm.archive)) {
@@ -897,7 +897,7 @@ async function startServer() {
     const { data: row, error } = await client
       .from("relances")
       .insert({ lead_id: leadId, step: step || null, channel: "Email", subject: subject || null, message, status: "envoi" })
-      .select("id, lead_id, subject, message")
+      .select("id, lead_id, subject, message, step")
       .single();
     if (error || !row) return res.status(500).json({ success: false, error: error?.message || "Enregistrement impossible" });
     const result = await deliverRelance(client, row);
@@ -1065,7 +1065,8 @@ async function startServer() {
           id: r.id,
           leadName: names.get(r.lead_id) || "Contact",
           recipient: r.recipient || "",
-          abandon: r.step === AUTO_FOLLOWUP_STEP,
+          abandon: r.step === AUTO_FOLLOWUP_STEP || r.step === SECOND_FOLLOWUP_STEP,
+          abandon2: r.step === SECOND_FOLLOWUP_STEP,
           channel: r.channel,
           subject: leadBy.get(r.lead_id) ? fillVariables(r.subject || "", leadBy.get(r.lead_id)) : r.subject || "",
           message: r.message,

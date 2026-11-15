@@ -70,7 +70,7 @@ export const EmailManagerView: React.FC<Props> = ({ leads, onUpdateLead, onShowT
   const [active, setActive] = useState(0);
   const [view, setView] = useState<'compose' | 'follow'>('compose');
   const [upcoming, setUpcoming] = useState<Array<{ id: string; leadName: string; subject: string; sendAt: string; abandon?: boolean }> | null>(null);
-  const [sentLogs, setSentLogs] = useState<Array<{ id: string; leadName: string; subject: string; status: string; sentAt: string; abandon?: boolean }> | null>(null);
+  const [sentLogs, setSentLogs] = useState<Array<{ id: string; leadName: string; subject: string; status: string; sentAt: string; abandon?: boolean; abandon2?: boolean }> | null>(null);
   const [onlyAbandon, setOnlyAbandon] = useState(false);
   // The message the advisor opened in the "Envoyés" list (what was really sent)
   const [openSent, setOpenSent] = useState<string | null>(null);
@@ -346,7 +346,7 @@ export const EmailManagerView: React.FC<Props> = ({ leads, onUpdateLead, onShowT
 
   const loadFollow = () => {
     fetch('/api/relances/scheduled', { credentials: 'same-origin' }).then((r) => r.json()).then((d) => setUpcoming(d.items || [])).catch(() => setUpcoming([]));
-    fetch('/api/relances/history', { credentials: 'same-origin' }).then((r) => r.json()).then((d) => setSentLogs((d.logs || []).map((l: any) => ({ id: l.id, leadName: l.leadName, subject: l.subject, status: l.status, sentAt: l.sentAt, abandon: Boolean(l.abandon) })))).catch(() => setSentLogs([]));
+    fetch('/api/relances/history', { credentials: 'same-origin' }).then((r) => r.json()).then((d) => setSentLogs((d.logs || []).map((l: any) => ({ id: l.id, leadName: l.leadName, subject: l.subject, status: l.status, sentAt: l.sentAt, abandon: Boolean(l.abandon), abandon2: Boolean(l.abandon2) })))).catch(() => setSentLogs([]));
   };
   useEffect(() => { if (view === 'follow') loadFollow(); }, [view]);
   const shownLogs = (sentLogs || []).filter((l) => {
@@ -540,7 +540,7 @@ export const EmailManagerView: React.FC<Props> = ({ leads, onUpdateLead, onShowT
                     <div className="flex items-start gap-2">
                     <input type="checkbox" aria-label={`Sélectionner le message à ${l.leadName}`} className="mt-1 h-4 w-4 shrink-0 accent-[#2B4BFF]" checked={sSel.has(l.id)} onChange={() => setSSel((prev) => { const n = new Set(prev); if (n.has(l.id)) n.delete(l.id); else n.add(l.id); return n; })} />
                     <button type="button" onClick={() => toggleSent(l.id)} aria-expanded={isOpen} className="min-w-0 flex-1 text-left rounded-lg hover:bg-stone-50 -mx-1 px-1">
-                      <p className="font-semibold text-stone-900 truncate"><span className="uppercase">{l.leadName}</span> {l.abandon && <AbandonBadge className="ml-1 align-middle" />} {l.status === 'erreur' && <span className="text-[10px] font-bold text-rose-700 bg-rose-50 rounded px-1.5 py-0.5 ml-1">échec</span>}{l.status === 'annule' && <span className="text-[10px] font-bold text-stone-600 bg-stone-100 rounded px-1.5 py-0.5 ml-1">non envoyé · annulé</span>}</p>
+                      <p className="font-semibold text-stone-900 truncate"><span className="uppercase">{l.leadName}</span> {l.abandon && <AbandonBadge second={l.abandon2} className="ml-1 align-middle" />} {l.status === 'erreur' && <span className="text-[10px] font-bold text-rose-700 bg-rose-50 rounded px-1.5 py-0.5 ml-1">échec</span>}{l.status === 'annule' && <span className="text-[10px] font-bold text-stone-600 bg-stone-100 rounded px-1.5 py-0.5 ml-1">non envoyé · annulé</span>}</p>
                       <p className="text-xs text-stone-500 truncate">{l.subject || 'Sans objet'} • {new Date(l.sentAt).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })} • <span className="font-bold text-sky-700">{isOpen ? 'Masquer' : 'Voir le message'}</span></p>
                     </button>
                     <button type="button" onClick={() => void deleteSent([l.id])} disabled={sBusy} aria-label={`Supprimer le message à ${l.leadName}`} title="Supprimer ce message de la liste" className="shrink-0 rounded-full p-1.5 text-stone-400 hover:text-rose-600"><Trash2 className="w-4 h-4" /></button>

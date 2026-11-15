@@ -2,6 +2,10 @@ import { AGENT } from './siteContent';
 
 // Relance automatique envoyée aux visiteurs qui ont fait l'estimation sans prendre rendez-vous.
 export const AUTO_FOLLOWUP_STEP = 'Relance automatique : estimation sans rendez-vous';
+// Seconde relance, envoyée à la main par la conseillère (vers J+10), depuis le dossier du contact.
+export const SECOND_FOLLOWUP_STEP = 'Relance n°2 (abandon) : envoi manuel';
+/** Nombre de jours après la demande à partir desquels la relance n°2 est conseillée */
+export const SECOND_FOLLOWUP_DAYS = 10;
 
 export interface AutoFollowupConfig {
   enabled: boolean;

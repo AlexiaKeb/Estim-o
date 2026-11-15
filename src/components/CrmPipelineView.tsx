@@ -8,6 +8,7 @@ import { LeadMailHistory } from './LeadMailHistory';
 import { LeadCallFollowup } from './LeadCallFollowup';
 import { LeadContactEditor } from './LeadContactEditor';
 import { LeadVisitEditor } from './LeadVisitEditor';
+import { SecondFollowupHint } from './SecondFollowupHint';
 import { callbackState, lastCall, outcomeLabel } from '../utils/callbacks';
 
 /** Rendez-vous R1 / R2 : date et heure, fixés à la main depuis la fiche (le R1 peut aussi venir de la réservation en ligne). */
@@ -181,6 +182,7 @@ export const CrmPipelineView: React.FC<Props> = ({
   const [isEditingMandate, setIsEditingMandate] = useState(false);
   const [securityOpen, setSecurityOpen] = useState(false);
   const [mailLead, setMailLead] = useState<Lead | null>(null);
+  const [mailTemplate, setMailTemplate] = useState<string | undefined>(undefined);
   const [openCol, setOpenCol] = useState<string | null>(null);
   const lastOpened = React.useRef<string | null>(null);
   const [alertInfo, setAlertInfo] = React.useState<{ email: string | null; telegram: boolean } | null>(null);
@@ -510,7 +512,8 @@ export const CrmPipelineView: React.FC<Props> = ({
       {mailLead && (
         <EmailComposer
           lead={mailLead}
-          onClose={() => setMailLead(null)}
+          initialTemplateId={mailTemplate}
+          onClose={() => { setMailLead(null); setMailTemplate(undefined); }}
           onSent={(subject) => {
             const updated = {
               ...mailLead,
@@ -610,6 +613,13 @@ export const CrmPipelineView: React.FC<Props> = ({
                       </div>
                     </div>
                     {l.createdAtIso && <p className="mt-1 text-[11px] text-stone-500">🕒 Reçu le {frDateTimeShort(l.createdAtIso)}</p>}
+                    {(title === 'R1' || title === 'R2') && (
+                      <p className="mt-1.5 rounded-lg bg-stone-50 px-2 py-1 text-[11px] font-extrabold text-stone-900">
+                        📅 {title === 'R2'
+                          ? `${l.visit2?.date ? frDate(l.visit2.date) : 'Date à fixer'}${l.visit2?.time ? ` à ${l.visit2.time}` : ''}`
+                          : `${l.meetingDate ? frDate(l.meetingDate) : 'Date à confirmer'}${l.meetingTime ? ` à ${l.meetingTime}` : ''}`}
+                      </p>
+                    )}
                     {openCol === title && <p className="mt-1.5 truncate text-[11px] text-stone-500">📞 {l.phone || '—'} • ✉️ {l.email || '—'}</p>}
                   </button>
                 ))}
@@ -1127,6 +1137,12 @@ export const CrmPipelineView: React.FC<Props> = ({
                 }}
               />
 
+              {/* 1 quater. RELANCE N°2 (envoi manuel) */}
+              <SecondFollowupHint
+                lead={selectedLeadDrawer}
+                onPrepare={() => { setMailTemplate('relance2'); setMailLead(selectedLeadDrawer); }}
+              />
+
               {/* 2. PRÉ-VISITE + R1 */}
               <div className="space-y-3">
               <PreVisitBrief
@@ -1193,7 +1209,7 @@ export const CrmPipelineView: React.FC<Props> = ({
               />
 
               {/* 3 bis. E-MAILS ENVOYÉS */}
-              <LeadMailHistory leadId={selectedLeadDrawer.id} lead={selectedLeadDrawer} />
+              <LeadMailHistory key={`mh-${selectedLeadDrawer.id}-${selectedLeadDrawer.activities?.length || 0}`} leadId={selectedLeadDrawer.id} lead={selectedLeadDrawer} />
 
               {/* 4. MANDAT */}
               <div className="bg-white rounded-2xl border border-stone-200 p-4 sm:p-5 shadow-xs space-y-4">

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Loader2, Mail } from 'lucide-react';
-import { AbandonBadge, isAbandonStep } from './AbandonBadge';
+import { AbandonBadge, isAbandonStep, isSecondAbandonStep } from './AbandonBadge';
 import type { Lead } from '../types';
 
 interface MailRow {
@@ -103,7 +103,7 @@ export const LeadMailHistory: React.FC<{ leadId: string; lead?: Pick<Lead, 'emai
               <li key={r.id} className="py-2 text-sm">
                 <button type="button" onClick={() => toggle(r.id)} aria-expanded={isOpen} className="w-full text-left rounded-lg hover:bg-stone-50 -mx-1 px-1">
                   <p className="font-semibold text-stone-900 truncate">
-                    {r.subject || 'Sans objet'} {isAbandonStep(r.step) && <AbandonBadge className="ml-1 align-middle" />}
+                    {r.subject || 'Sans objet'} {isAbandonStep(r.step) && <AbandonBadge second={isSecondAbandonStep(r.step)} className="ml-1 align-middle" />}
                     {r.status === 'erreur' && <span className="text-[10px] font-bold text-rose-700 bg-rose-50 rounded px-1.5 py-0.5 ml-1">échec</span>}
                   </p>
                   <p className="text-xs text-stone-500">
