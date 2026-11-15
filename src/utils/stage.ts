@@ -46,3 +46,40 @@ export const cityLabel = (l: Pick<Lead, 'city' | 'postalCode' | 'address'>): str
   const n = parseInt(m[1], 10);
   return `Lyon ${n === 1 ? '1er' : `${n}e`}`;
 };
+
+/** Rendez-vous « 2026-11-25 » + « 11:00 » → « mer. 25 nov. à 11:00 » (compact, sans l'année) */
+export const frApptShort = (date?: string, time?: string) => {
+  if (!date || !/^\d{4}-\d{2}-\d{2}/.test(date)) return '';
+  const d = new Date(`${date.slice(0, 10)}T12:00:00Z`).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Europe/Paris' });
+  return `${d}${time ? ` à ${time}` : ''}`;
+};
+
+/** Écart en jours entre aujourd'hui (Paris) et une date AAAA-MM-JJ : 0 = aujourd'hui, 1 = demain, négatif = passé */
+export const daysUntil = (date?: string): number | null => {
+  if (!date || !/^\d{4}-\d{2}-\d{2}/.test(date)) return null;
+  const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
+  return Math.round((Date.parse(`${date.slice(0, 10)}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 86400000);
+};
+
+export const relativeDay = (date?: string): string => {
+  const n = daysUntil(date);
+  if (n === null) return '';
+  if (n === 0) return "aujourd'hui";
+  if (n === 1) return 'demain';
+  if (n === -1) return 'hier';
+  return n > 0 ? `dans ${n} j` : `il y a ${-n} j`;
+};
+
+/** Tri des rendez-vous : à venir d'abord (le plus proche en premier), puis les passés (le plus récent en premier) ; sans date en dernier */
+export const sortByAppointment = <T,>(list: T[], get: (x: T) => { date?: string; time?: string }): T[] => {
+  const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
+  const key = (x: T) => { const a = get(x); return a.date ? `${a.date.slice(0, 10)}T${a.time || '00:00'}` : ''; };
+  const group = (k: string) => (!k ? 2 : k.slice(0, 10) >= today ? 0 : 1);
+  return [...list].sort((a, b) => {
+    const ka = key(a), kb = key(b), ga = group(ka), gb = group(kb);
+    if (ga !== gb) return ga - gb;
+    if (ga === 0) return ka.localeCompare(kb);
+    if (ga === 1) return kb.localeCompare(ka);
+    return 0;
+  });
+};

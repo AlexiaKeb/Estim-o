@@ -1,6 +1,6 @@
 import { PreVisitBrief } from './PreVisitBrief';
 import { leadChannel } from '../utils/channel';
-import { stageOf, frDate, frDateTime, frDateTimeShort, cityLabel } from '../utils/stage';
+import { stageOf, frDate, frDateTime, frDateTimeShort, cityLabel, frApptShort, relativeDay, sortByAppointment } from '../utils/stage';
 import { CommissionFields, type CommissionResult } from './CommissionCalculator';
 import { SecurityPanel } from './SecurityPanel';
 import { EmailComposer } from './EmailComposer';
@@ -268,9 +268,10 @@ export const CrmPipelineView: React.FC<Props> = ({
   const archivedLeads = leads.filter((l) => l.archive);
   const pipeSold = activeLeads.filter((l) => stageOf(l) === 'vente');
   const pipeMandates = activeLeads.filter((l) => stageOf(l) === 'mandat');
-  const pipeR2 = activeLeads.filter((l) => stageOf(l) === 'r2');
-  const pipeVisits = activeLeads.filter((l) => stageOf(l) === 'r1');
-  const pipeLeads = activeLeads.filter((l) => stageOf(l) === 'lead');
+  // R1 et R2 : le rendez-vous le plus proche en haut ; leads : les plus récents en haut
+  const pipeR2 = sortByAppointment<Lead>(activeLeads.filter((l) => stageOf(l) === 'r2'), (l) => ({ date: l.visit2?.date, time: l.visit2?.time }));
+  const pipeVisits = sortByAppointment<Lead>(activeLeads.filter((l) => stageOf(l) === 'r1'), (l) => ({ date: l.meetingDate, time: l.meetingTime }));
+  const pipeLeads = activeLeads.filter((l) => stageOf(l) === 'lead').sort((a, b) => (b.createdAtIso || '').localeCompare(a.createdAtIso || ''));
 
 
   const archiveLead = (lead: Lead, kind: 'mandat_perdu' | 'autre') => {
@@ -610,13 +611,18 @@ export const CrmPipelineView: React.FC<Props> = ({
                       </div>
                     </div>
                     {l.createdAtIso && <p className="mt-1 text-[11px] text-stone-500">🕒 Reçu le {frDateTimeShort(l.createdAtIso)}</p>}
-                    {(title === 'R1' || title === 'R2') && (
-                      <p className="mt-1.5 rounded-lg bg-stone-50 px-2 py-1 text-[11px] font-extrabold text-stone-900">
-                        📅 {title === 'R2'
-                          ? `${l.visit2?.date ? frDate(l.visit2.date) : 'Date à fixer'}${l.visit2?.time ? ` à ${l.visit2.time}` : ''}`
-                          : `${l.meetingDate ? frDate(l.meetingDate) : 'Date à confirmer'}${l.meetingTime ? ` à ${l.meetingTime}` : ''}`}
-                      </p>
-                    )}
+                    {(title === 'R1' || title === 'R2') && (() => {
+                      const d = title === 'R2' ? l.visit2?.date : l.meetingDate;
+                      const t = title === 'R2' ? l.visit2?.time : l.meetingTime;
+                      const rel = relativeDay(d);
+                      const soon = rel === "aujourd'hui" || rel === 'demain';
+                      return (
+                        <p className={`mt-1.5 rounded-lg px-2 py-1 text-[12px] font-extrabold ${soon ? 'bg-[#FFD60A] text-[#0B0F1F]' : 'bg-stone-50 text-stone-900'}`}>
+                          📅 {d ? frApptShort(d, t) : title === 'R2' ? 'Date à fixer' : 'Date à confirmer'}
+                          {rel && <span className="ml-1.5 font-bold text-stone-600">· {rel}</span>}
+                        </p>
+                      );
+                    })()}
                     {openCol === title && <p className="mt-1.5 truncate text-[11px] text-stone-500">📞 {l.phone || '—'} • ✉️ {l.email || '—'}</p>}
                   </button>
                 ))}
