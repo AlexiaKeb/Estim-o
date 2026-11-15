@@ -191,6 +191,8 @@ export interface Lead {
   callLog?: CallLogEntry[];
   /** Date du prochain rappel (AAAA-MM-JJ) */
   callbackDate?: string;
+  /** Rendez-vous pris en revenant par le lien d'un e-mail (et type du dernier e-mail envoyé) */
+  bookedViaMail?: { at: string; step: string };
 }
 
 export interface NurtureSequenceItem {

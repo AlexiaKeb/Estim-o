@@ -23,7 +23,7 @@ interface MailDetail {
 const when = (r: MailRow) => r.sent_at || r.send_at || r.created_at || '';
 
 /** Dossier client : les e-mails déjà envoyés à ce contact, avec aperçu du message tel qu'il est parti. Les envois annulés ne sont pas listés. */
-export const LeadMailHistory: React.FC<{ leadId: string; lead?: Pick<Lead, 'email' | 'meetingBooked' | 'meetingDate' | 'meetingTime' | 'address' | 'city' | 'visit1'> }> = ({ leadId, lead }) => {
+export const LeadMailHistory: React.FC<{ leadId: string; lead?: Pick<Lead, 'email' | 'meetingBooked' | 'meetingDate' | 'meetingTime' | 'address' | 'city' | 'visit1' | 'bookedViaMail'> }> = ({ leadId, lead }) => {
   const [rows, setRows] = useState<MailRow[] | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [detail, setDetail] = useState<Record<string, MailDetail | 'loading' | 'error'>>({});
@@ -146,6 +146,7 @@ export const LeadMailHistory: React.FC<{ leadId: string; lead?: Pick<Lead, 'emai
                     <p className="text-[11px] text-stone-600">À : <strong>{calConfirm.email || 'adresse du client'}</strong></p>
                     <p className="font-bold text-stone-900 border-b border-stone-300 pb-2">Confirmation de votre rendez-vous</p>
                     <p>E-mail envoyé automatiquement par l'agenda (Cal.com) dès que le client a réservé en ligne.</p>
+                    {lead?.bookedViaMail && <p className="font-semibold text-sky-800">✉️ Rendez-vous pris via le lien d'un e-mail de relance.</p>}
                     <p><strong>Rendez-vous :</strong> {calWhen} (heure de Paris)</p>
                     {(calConfirm.address || calConfirm.city) && <p><strong>Lieu :</strong> {calConfirm.address || calConfirm.city}</p>}
                     <p className="text-xs text-stone-500">Le texte exact de ce message est celui de Cal.com : il n'est pas conservé par le site.</p>

@@ -135,6 +135,7 @@ export function toLead(row: any, conv?: any, rdvs: any[] = []) {
     autoRelances: crm.autoRelances,
     callLog: Array.isArray(crm.callLog) ? crm.callLog : undefined,
     callbackDate: typeof crm.callbackDate === "string" ? crm.callbackDate : undefined,
+    bookedViaMail: crm.bookedViaMail && typeof crm.bookedViaMail === "object" ? { at: String(crm.bookedViaMail.at || ""), step: String(crm.bookedViaMail.step || "") } : undefined,
     qualification: crm.qualification,
     scoreReasons: crm.scoreReasons,
     blockers: crm.blockers,

@@ -1,4 +1,5 @@
 import { CHANNELS, leadChannel } from '../utils/channel';
+import { AUTO_FOLLOWUP_STEP, SECOND_FOLLOWUP_STEP } from '../data/autoFollowup';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, Loader2, Euro, TrendingUp, Users, CalendarCheck, FileSignature, BadgeCheck } from 'lucide-react';
 import { Lead } from '../types';
@@ -262,10 +263,28 @@ export const StatsView: React.FC<{ leads: Lead[] }> = ({ leads }) => {
               <div key={key}>
                 <div className="flex justify-between text-sm"><span className="font-semibold text-stone-900">{label}</span><span className="font-extrabold">{arr.length} <span className="text-xs font-semibold text-stone-500">({pct(arr.length, L)})</span></span></div>
                 <div className="h-2 rounded-full bg-stone-100 mt-1.5 overflow-hidden"><div className={`h-full ${bar}`} style={{ width: `${(arr.length / maxBar) * 100}%` }} /></div>
-                <p className="text-[11px] text-stone-500 mt-1">{arr.filter(hasVisit).length} estimation(s) • {arr.filter(hasMandate).length} mandat(s) • {arr.filter(isSold).length} vente(s)</p>
+                <p className="text-[11px] text-stone-500 mt-1"><span className="font-bold text-sky-700">{arr.filter(hasVisit).length} rendez-vous pris{arr.length ? ` (${pct(arr.filter(hasVisit).length, arr.length)} des leads)` : ''}</span> • {arr.filter(hasMandate).length} mandat(s) • {arr.filter(isSold).length} vente(s)</p>
               </div>
             ))}
           </div>
+          {(() => {
+            const best = CHANNELS.map(({ key, label }) => { const a = s.inPeriod.filter((l) => leadChannel(l.attribution).key === key); return { label, n: a.length, v: a.filter(hasVisit).length }; }).filter((c) => c.n >= 3 && c.v > 0).sort((a, b) => b.v / b.n - a.v / a.n)[0];
+            const viaMail = s.inPeriod.filter((l) => l.bookedViaMail);
+            const mailKind = (st: string) => (st === AUTO_FOLLOWUP_STEP ? "Relance automatique d'abandon" : st === SECOND_FOLLOWUP_STEP ? 'Relance n°2' : 'E-mail de Céline');
+            const kinds = Array.from(new Set(viaMail.map((l) => mailKind(l.bookedViaMail!.step))));
+            const totalRdv = s.inPeriod.filter(hasVisit).length;
+            return (
+              <div className="mt-5 space-y-3 border-t border-stone-100 pt-4">
+                {best && <p className="text-sm text-stone-700">🏆 <strong>{best.label}</strong> convertit le mieux en rendez-vous : {best.v} sur {best.n} leads ({pct(best.v, best.n)}).</p>}
+                <div className="rounded-2xl bg-sky-50 border border-sky-100 p-3">
+                  <p className="text-sm font-bold text-sky-900">✉️ Rendez-vous obtenus grâce aux e-mails</p>
+                  <p className="mt-0.5 text-sm text-sky-900"><span className="text-2xl font-extrabold">{viaMail.length}</span> sur {totalRdv} rendez-vous{totalRdv ? ` (${pct(viaMail.length, totalRdv)})` : ''}</p>
+                  {kinds.length > 0 && <p className="mt-1 text-[11px] text-sky-800">{kinds.map((k) => `${k} : ${viaMail.filter((l) => mailKind(l.bookedViaMail!.step) === k).length}`).join(' • ')}</p>}
+                  <p className="mt-1 text-[11px] text-sky-800/80">Compté quand le contact réserve en cliquant le bouton d'un e-mail (relevé à partir de maintenant).</p>
+                </div>
+              </div>
+            );
+          })()}
           <p className="mt-4 text-[11px] text-stone-500">L'origine est relevée automatiquement (clic publicitaire, lien balisé ou site d'où vient le visiteur). Les leads reçus avant cette mise à jour apparaissent en « non renseigné ».</p>
         </section>
 

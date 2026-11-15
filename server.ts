@@ -1256,6 +1256,12 @@ async function startServer() {
     if (!lead) return res.status(404).json({ error: "Dossier introuvable" });
     const { count } = await client.from("rendez_vous").select("id", { count: "exact", head: true }).eq("lead_id", id).neq("statut", "annule");
     if (lead.statut === "rdv_pris" || (count || 0) > 0) return res.json({ booked: true });
+    // Remember that this visitor came back through an e-mail link (and which kind of e-mail), to credit the booking to it
+    void (async () => {
+      const { data: last } = await client.from("relances").select("step").eq("lead_id", id).eq("status", "envoye").order("sent_at", { ascending: false }).limit(1).maybeSingle();
+      const crm0 = lead.crm && typeof lead.crm === "object" ? lead.crm : {};
+      await client.from("leads").update({ crm: { ...crm0, mailLink: { at: new Date().toISOString(), step: last?.step || "" } } }).eq("id", id);
+    })().catch(() => {});
     const val = lead.crm && typeof lead.crm === "object" ? lead.crm.valuation : null;
     res.json({
       lead: {
@@ -2488,6 +2494,11 @@ async function startServer() {
           }
 
           await client.from("leads").update({ statut: "rdv_pris", updated_at: new Date().toISOString() }).eq("id", actualLeadId);
+          try {
+            const { data: lk } = await client.from("leads").select("crm").eq("id", actualLeadId).maybeSingle();
+            const c0 = lk?.crm && typeof lk.crm === "object" ? lk.crm : {};
+            if (c0.mailLink && !c0.bookedViaMail) await client.from("leads").update({ crm: { ...c0, bookedViaMail: { at: new Date().toISOString(), step: c0.mailLink.step || "" } } }).eq("id", actualLeadId);
+          } catch { /* statistique seulement */ }
           await cancelAutoFollowup(client, actualLeadId);
           await rescoreLead(client, actualLeadId, { booked: true });
           void (async () => {
