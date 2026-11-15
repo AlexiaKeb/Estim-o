@@ -30,7 +30,7 @@ import {
   getRevokedBefore,
 } from "./server/auth";
 import { leadChannel } from "./src/utils/channel";
-import { AUTO_FOLLOWUP_STEP, SECOND_FOLLOWUP_STEP, DEFAULT_AUTO_FOLLOWUP, type AutoFollowupConfig } from "./src/data/autoFollowup";
+import { AUTO_FOLLOWUP_STEP, SECOND_FOLLOWUP_STEP, DEFAULT_AUTO_FOLLOWUP, DEFAULT_SECOND_FOLLOWUP, type AutoFollowupConfig, type SecondFollowupConfig } from "./src/data/autoFollowup";
 import { emailTextLength, isHtmlBody, plainToHtml, sanitizeEmailHtml } from "./src/utils/emailHtml";
 import { mailConfig, isMailConfigured, sendEmail, renderEmail, fillVariables } from "./server/mailer";
 import { toLead, pickCrm, leadsToCsv, isUuid as isUuidStr, mapTimeframe, mapMotive } from "./server/crm";
@@ -1069,6 +1069,7 @@ async function startServer() {
           recipient: r.recipient || "",
           abandon: r.step === AUTO_FOLLOWUP_STEP || r.step === SECOND_FOLLOWUP_STEP,
           abandon2: r.step === SECOND_FOLLOWUP_STEP,
+          leadId: r.lead_id,
           channel: r.channel,
           subject: leadBy.get(r.lead_id) ? fillVariables(r.subject || "", leadBy.get(r.lead_id)) : r.subject || "",
           message: r.message,
@@ -1189,6 +1190,36 @@ async function startServer() {
     // Messages already programmed follow the new text (and the switch)
     if (!cfg.enabled) await client.from("relances").update({ status: "annule", error: "Relance automatique désactivée" }).eq("step", AUTO_FOLLOWUP_STEP).eq("status", "programme");
     else await client.from("relances").update({ subject: cfg.subject, message: cfg.body }).eq("step", AUTO_FOLLOWUP_STEP).eq("status", "programme");
+    res.json({ config: cfg });
+  });
+
+  // Message de la relance n°2 (envoi manuel) : lecture et modification par la conseillère
+  async function readSecondFollowup(client: any): Promise<SecondFollowupConfig> {
+    const { data } = await client.from("agents").select("script_qualification").order("created_at", { ascending: true }).limit(1).maybeSingle();
+    const c = data?.script_qualification?.second_followup;
+    const d = DEFAULT_SECOND_FOLLOWUP;
+    if (!c || typeof c !== "object") return d;
+    return {
+      subject: typeof c.subject === "string" && c.subject.trim() ? c.subject.slice(0, 200) : d.subject,
+      body: typeof c.body === "string" && c.body.trim().length >= 20 ? c.body.slice(0, 5000) : d.body,
+    };
+  }
+  app.get("/api/second-followup", requireAgent, async (_req: Request, res: Response) => {
+    const client = getSupabaseAdmin();
+    res.json({ config: client ? await readSecondFollowup(client) : DEFAULT_SECOND_FOLLOWUP, defaults: DEFAULT_SECOND_FOLLOWUP });
+  });
+  app.put("/api/second-followup", requireAgent, rateLimit("second-followup", 30, 10 * 60 * 1000), async (req: Request, res: Response) => {
+    const client = getSupabaseAdmin();
+    if (!client) return res.status(503).json({ error: "Supabase non configuré" });
+    const b = req.body || {};
+    if (typeof b.subject !== "string" || !b.subject.trim() || typeof b.body !== "string" || b.body.trim().length < 20) {
+      return res.status(400).json({ error: "Objet et message (20 caractères minimum) sont obligatoires." });
+    }
+    const cfg: SecondFollowupConfig = { subject: b.subject.trim().slice(0, 200), body: b.body.slice(0, 5000) };
+    const { id, sq } = await readSpend(client);
+    if (!id) return res.status(409).json({ error: "Aucune fiche conseillère en base : créez d'abord un prospect." });
+    const { error } = await client.from("agents").update({ script_qualification: { ...sq, second_followup: cfg } }).eq("id", id);
+    if (error) return res.status(500).json({ error: error.message });
     res.json({ config: cfg });
   });
 

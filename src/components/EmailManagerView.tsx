@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { splitName } from '../utils/names';
 import { AbandonBadge } from './AbandonBadge';
 import { AutoFollowupCard } from './AutoFollowupCard';
+import { SecondFollowupCard } from './SecondFollowupCard';
 import { RichEmailEditor, RichEmailEditorHandle } from './RichEmailEditor';
 import { emailTextLength, htmlEscape, isHtmlBody, sanitizeEmailHtml } from '../utils/emailHtml';
 import { CalendarClock, Loader2, Mail, Plus, Save, Send, Trash2 } from 'lucide-react';
@@ -488,6 +489,7 @@ export const EmailManagerView: React.FC<Props> = ({ leads, onUpdateLead, onShowT
       {view === 'follow' ? (
         <>
         <AutoFollowupCard />
+        <SecondFollowupCard leads={leads} onSent={() => loadFollow()} />
         <div className="grid md:grid-cols-2 gap-4">
           <section className="bg-white rounded-2xl border border-stone-200 p-4">
             <h2 className="text-base font-bold text-stone-900">À venir</h2>

@@ -27,3 +27,19 @@ export const DEFAULT_AUTO_FOLLOWUP: AutoFollowupConfig = {
     `<p>Il suffit de choisir un créneau ci-dessous. Si vous préférez m'appeler, je réponds au ${AGENT.phone}.</p>`,
   ].join(''),
 };
+
+/** Message de la relance n°2 (texte simple, variables remplacées à l'envoi). Modifiable depuis la page E-mail. */
+export interface SecondFollowupConfig {
+  subject: string;
+  body: string;
+}
+
+export const DEFAULT_SECOND_FOLLOWUP: SecondFollowupConfig = {
+  subject: 'Votre projet de vente à {Ville} : où en êtes-vous ?',
+  body: [
+    'Bonjour {Prénom},',
+    "Il y a quelques jours, vous avez estimé votre {TypeBien} à {Ville} avec notre assistant. Je me permets de revenir vers vous, sans insister : peut-être n'avez-vous pas encore eu le temps d'y réfléchir, ou votre projet a évolué.",
+    "Si vous le souhaitez, je vous propose toujours une visite offerte et sans engagement. Elle permet de voir ce qu'une estimation en ligne ne peut pas montrer (l'état, la luminosité, l'agencement) et de vous remettre un avis de valeur précis.",
+    `Si ce n'est pas le bon moment, aucun souci : répondez simplement à ce message et je ne vous relancerai plus. Sinon, vous pouvez choisir un créneau ci-dessous ou m'appeler au ${AGENT.phone}.`,
+  ].join('\n\n'),
+};

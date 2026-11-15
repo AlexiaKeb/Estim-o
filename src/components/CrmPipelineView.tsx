@@ -8,7 +8,6 @@ import { LeadMailHistory } from './LeadMailHistory';
 import { LeadCallFollowup } from './LeadCallFollowup';
 import { LeadContactEditor } from './LeadContactEditor';
 import { LeadVisitEditor } from './LeadVisitEditor';
-import { SecondFollowupHint } from './SecondFollowupHint';
 import { callbackState, lastCall, outcomeLabel } from '../utils/callbacks';
 
 /** Rendez-vous R1 / R2 : date et heure, fixés à la main depuis la fiche (le R1 peut aussi venir de la réservation en ligne). */
@@ -182,7 +181,6 @@ export const CrmPipelineView: React.FC<Props> = ({
   const [isEditingMandate, setIsEditingMandate] = useState(false);
   const [securityOpen, setSecurityOpen] = useState(false);
   const [mailLead, setMailLead] = useState<Lead | null>(null);
-  const [mailTemplate, setMailTemplate] = useState<string | undefined>(undefined);
   const [openCol, setOpenCol] = useState<string | null>(null);
   const lastOpened = React.useRef<string | null>(null);
   const [alertInfo, setAlertInfo] = React.useState<{ email: string | null; telegram: boolean } | null>(null);
@@ -512,8 +510,7 @@ export const CrmPipelineView: React.FC<Props> = ({
       {mailLead && (
         <EmailComposer
           lead={mailLead}
-          initialTemplateId={mailTemplate}
-          onClose={() => { setMailLead(null); setMailTemplate(undefined); }}
+          onClose={() => setMailLead(null)}
           onSent={(subject) => {
             const updated = {
               ...mailLead,
@@ -1200,12 +1197,6 @@ export const CrmPipelineView: React.FC<Props> = ({
                   onUpdateLead?.(updated);
                   setSelectedLeadDrawer(updated);
                 }}
-              />
-
-              {/* 3 ter. RELANCE N°2 (une seule action, juste au-dessus des e-mails) */}
-              <SecondFollowupHint
-                lead={selectedLeadDrawer}
-                onPrepare={() => { setMailTemplate('relance2'); setMailLead(selectedLeadDrawer); }}
               />
 
               {/* 3 bis. E-MAILS ENVOYÉS */}

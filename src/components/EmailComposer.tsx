@@ -1,5 +1,5 @@
 import { AbandonBadge, isAbandonStep, isSecondAbandonStep } from './AbandonBadge';
-import { SECOND_FOLLOWUP_STEP } from '../data/autoFollowup';
+import { SECOND_FOLLOWUP_STEP, DEFAULT_SECOND_FOLLOWUP } from '../data/autoFollowup';
 import { AGENT } from '../data/siteContent';
 import React, { useEffect, useMemo, useState } from 'react';
 import { X, Send, Loader2, CheckCircle2, AlertCircle, Mail, Settings } from 'lucide-react';
@@ -12,6 +12,9 @@ interface Props {
   onSent: (subject: string) => void;
   /** Modèle à présélectionner à l'ouverture (ex. « relance2 », depuis le dossier) */
   initialTemplateId?: string;
+  /** Texte de la relance n°2 enregistré par la conseillère (remplace le modèle par défaut) */
+  initialSubject?: string;
+  initialBody?: string;
 }
 
 interface MailStatus {
@@ -71,8 +74,8 @@ function templatesFor(lead: Lead): Array<{ id: string; label: string; subject: s
       id: 'relance2',
       label: "Relance n°2 (abandon, vers J+10)",
       step: SECOND_FOLLOWUP_STEP,
-      subject: 'Votre projet de vente à {Ville} : où en êtes-vous ?',
-      body: `Bonjour {Prénom},\n\nIl y a quelques jours, vous avez estimé votre {TypeBien} à {Ville} avec notre assistant. Je me permets de revenir vers vous, sans insister : peut-être n'avez-vous pas encore eu le temps d'y réfléchir, ou votre projet a évolué.\n\nSi vous le souhaitez, je vous propose toujours une visite offerte et sans engagement. Elle permet de voir ce qu'une estimation en ligne ne peut pas montrer (l'état, la luminosité, l'agencement) et de vous remettre un avis de valeur précis.\n\nSi ce n'est pas le bon moment, aucun souci : répondez simplement à ce message et je ne vous relancerai plus. Sinon, vous pouvez choisir un créneau ci-dessous ou m'appeler au ${AGENT.phone}.`,
+      subject: DEFAULT_SECOND_FOLLOWUP.subject,
+      body: DEFAULT_SECOND_FOLLOWUP.body,
     },
     {
       id: 'relance',
@@ -83,11 +86,12 @@ function templatesFor(lead: Lead): Array<{ id: string; label: string; subject: s
   ];
 }
 
-export const EmailComposer: React.FC<Props> = ({ lead, onClose, onSent, initialTemplateId }) => {
-  const templates = useMemo(() => templatesFor(lead), [lead]);
+export const EmailComposer: React.FC<Props> = ({ lead, onClose, onSent, initialTemplateId, initialSubject, initialBody }) => {
+  // La relance n°2 ne se propose que depuis la page E-mail (pas dans la liste des modèles du dossier)
+  const templates = useMemo(() => templatesFor(lead).filter((t) => t.id !== 'relance2' || initialTemplateId === 'relance2'), [lead, initialTemplateId]);
   const first = templates.find((t) => t.id === initialTemplateId) || templates[0];
-  const [subject, setSubject] = useState(first.subject);
-  const [message, setMessage] = useState(first.body);
+  const [subject, setSubject] = useState(initialTemplateId === 'relance2' && initialSubject ? initialSubject : first.subject);
+  const [message, setMessage] = useState(initialTemplateId === 'relance2' && initialBody ? initialBody : first.body);
   // Étiquette du message dans l'historique (la relance n°2 porte son propre repère « abandon n°2 »)
   const [step, setStep] = useState<string>(first.step || 'E-mail personnalisé');
   const [status, setStatus] = useState<MailStatus | null>(null);
