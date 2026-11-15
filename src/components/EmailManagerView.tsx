@@ -25,13 +25,15 @@ const STAGES: Array<{ key: Stage; label: string; badge: string; badgeCls: string
 /** Messages prêts à l'emploi par étape. Aucun fait inventé : uniquement les variables du dossier. */
 const TEMPLATES: Record<Stage, Array<{ label: string; subject: string; body: string; step?: string }>> = {
   lead: [
-    { label: 'Relance n°2 (abandon)', subject: DEFAULT_SECOND_FOLLOWUP.subject, body: DEFAULT_SECOND_FOLLOWUP.body, step: SECOND_FOLLOWUP_STEP },
     { label: 'Votre estimation à {Ville}', subject: 'Votre estimation à {Ville}', body: "Bonjour {Prénom},\n\nMerci d'avoir demandé l'estimation de votre {TypeBien} à {Ville}. La simulation situe sa valeur autour de {PrixEstime}. C'est un repère : seule une visite rapide permet d'ajuster l'évaluation selon l'état réel et la vue.\n\nSi vous le souhaitez, je peux passer voir votre bien. La visite est offerte et sans engagement." },
     { label: 'Ce qui fait varier le prix', subject: 'Ce qui fait varier le prix d\'un bien', body: "Bonjour {Prénom},\n\nLuminosité, étage, état général, travaux, vue : plusieurs éléments font varier le prix d'un {TypeBien} à {Ville}, et ils ne se voient que sur place.\n\nJe peux venir les observer et vous remettre un avis de valeur, sans engagement." },
     { label: 'Où en est votre projet ?', subject: 'Où en est votre projet immobilier ?', body: "Bonjour {Prénom},\n\nJe reviens simplement vers vous au sujet de votre projet ({Motif}). Où en est votre réflexion ? Je reste disponible pour en parler quelques minutes, à votre rythme." },
     { label: 'Documents utiles', subject: 'Les documents utiles pour une vente', body: "Bonjour {Prénom},\n\nSi vous les avez, ces éléments m'aideront à affiner l'avis de valeur : taxe foncière, charges de copropriété, diagnostics, plan et liste des travaux réalisés. Rien d'obligatoire, je vous guiderai sur place." },
+    { label: "Suite à la demande d'estimation", subject: 'Votre estimation à {Ville}', body: "Bonjour {Prénom},\n\nJe vous remercie d'avoir demandé l'estimation de votre {TypeBien} à {Ville}. Je me permets de revenir vers vous pour en discuter et, si vous le souhaitez, convenir d'une visite offerte et sans engagement.\n\nQuand seriez-vous disponible pour en parler ?" },
+    { label: 'Relance n°2 (abandon)', subject: DEFAULT_SECOND_FOLLOWUP.subject, body: DEFAULT_SECOND_FOLLOWUP.body, step: SECOND_FOLLOWUP_STEP },
   ],
   r1: [
+    { label: 'Confirmation de rendez-vous', subject: 'Confirmation de notre rendez-vous', body: "Bonjour {Prénom},\n\nJe vous confirme notre rendez-vous pour la visite de votre {TypeBien} à {Ville}.\n\nSi vous avez un imprévu, répondez simplement à cet e-mail ou appelez-moi : je m'adapterai à vos disponibilités.\n\nÀ très bientôt," },
     { label: 'Rappel de visite', subject: 'Rappel de notre rendez-vous', body: "Bonjour {Prénom},\n\nJe vous rappelle notre rendez-vous pour la visite de votre {TypeBien} à {Ville}. Si vous avez un imprévu, répondez simplement à cet e-mail ou appelez-moi : je m'adapterai." },
     { label: 'Après la visite', subject: 'Merci pour votre accueil', body: "Bonjour {Prénom},\n\nMerci de m'avoir accueillie pour la visite de votre {TypeBien}. Je prépare votre avis de valeur et je reviens vers vous très vite pour vous le présenter." },
   ],
