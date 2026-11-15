@@ -1007,7 +1007,9 @@ async function startServer() {
     const client = getSupabaseAdmin();
     if (!client || !isUuidStr(req.params.leadId)) return res.json({ relances: [] });
     const { data } = await client.from("relances").select("*").eq("lead_id", req.params.leadId).order("send_at", { ascending: true });
-    res.json({ relances: data || [] });
+    // Les objets contiennent des variables ({Prénom}, {Ville}…) : on les remplace par les données du contact
+    const { data: lead } = await client.from("leads").select("*").eq("id", req.params.leadId).maybeSingle();
+    res.json({ relances: (data || []).map((r: any) => ({ ...r, subject: lead && r.subject ? fillVariables(r.subject, lead) : r.subject })) });
   });
 
   // Cleans the "Envoyés" list. Messages sent in the last 24 h are kept: they count in the daily sending limit

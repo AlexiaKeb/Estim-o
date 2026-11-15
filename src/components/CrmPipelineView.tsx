@@ -1137,12 +1137,6 @@ export const CrmPipelineView: React.FC<Props> = ({
                 }}
               />
 
-              {/* 1 quater. RELANCE N°2 (envoi manuel) */}
-              <SecondFollowupHint
-                lead={selectedLeadDrawer}
-                onPrepare={() => { setMailTemplate('relance2'); setMailLead(selectedLeadDrawer); }}
-              />
-
               {/* 2. PRÉ-VISITE + R1 */}
               <div className="space-y-3">
               <PreVisitBrief
@@ -1206,6 +1200,12 @@ export const CrmPipelineView: React.FC<Props> = ({
                   onUpdateLead?.(updated);
                   setSelectedLeadDrawer(updated);
                 }}
+              />
+
+              {/* 3 ter. RELANCE N°2 (une seule action, juste au-dessus des e-mails) */}
+              <SecondFollowupHint
+                lead={selectedLeadDrawer}
+                onPrepare={() => { setMailTemplate('relance2'); setMailLead(selectedLeadDrawer); }}
               />
 
               {/* 3 bis. E-MAILS ENVOYÉS */}
