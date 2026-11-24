@@ -83,3 +83,15 @@ export const sortByAppointment = <T,>(list: T[], get: (x: T) => { date?: string;
     return 0;
   });
 };
+
+/** Ancienneté d'un lead : « Reçu le 24/11 · il y a 3 j » + couleur (vert récent, orangé 4-10 j, rouge plus ancien) */
+export const leadAge = (iso?: string): { label: string; cls: string } | null => {
+  if (!iso) return null;
+  const t = new Date(iso).getTime();
+  if (isNaN(t)) return null;
+  const days = Math.max(0, Math.floor((Date.now() - t) / 86400000));
+  const date = new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', timeZone: 'Europe/Paris' });
+  const ago = days === 0 ? "aujourd'hui" : days === 1 ? 'hier' : `il y a ${days} j`;
+  const cls = days <= 3 ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : days <= 10 ? 'bg-amber-100 text-amber-900 border-amber-300' : 'bg-rose-100 text-rose-800 border-rose-300';
+  return { label: `Reçu le ${date} · ${ago}`, cls };
+};

@@ -9,7 +9,7 @@ import { CalendarClock, Loader2, Mail, Plus, Save, Send, Trash2 } from 'lucide-r
 import { Lead } from '../types';
 import { AGENT } from '../data/siteContent';
 
-import { stageOf, type Stage } from '../utils/stage';
+import { stageOf, leadAge, type Stage } from '../utils/stage';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
@@ -629,6 +629,7 @@ export const EmailManagerView: React.FC<Props> = ({ leads, onUpdateLead, onShowT
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-bold uppercase text-stone-900">{l.name}</span>
                         <span className="block truncate text-[11px] text-stone-500">{l.city} • {l.propertyType} {l.surface} m²{l.estimatedValue ? ` • ${l.estimatedValue.toLocaleString('fr-FR')} €` : ''}</span>
+                        {(() => { const a = leadAge(l.createdAtIso); return a ? <span className={`mt-0.5 inline-block rounded-full border px-2 py-0.5 text-[10px] font-bold ${a.cls}`}>{a.label}</span> : null; })()}
                       </span>
                       <span className="hidden w-52 truncate text-xs text-stone-500 md:block">{sendable(l) ? l.email : <span className="font-semibold text-rose-600">pas d'e-mail valide</span>}</span>
                       {stage !== 'vente' && <button type="button" onClick={(e) => { e.stopPropagation(); advance(l); }} className="hidden shrink-0 text-[11px] font-semibold text-sky-700 underline sm:block">{nextLabel[stage]} →</button>}
