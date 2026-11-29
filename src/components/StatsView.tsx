@@ -270,7 +270,7 @@ export const StatsView: React.FC<{ leads: Lead[] }> = ({ leads }) => {
           {(() => {
             const best = CHANNELS.map(({ key, label }) => { const a = s.inPeriod.filter((l) => leadChannel(l.attribution).key === key); return { label, n: a.length, v: a.filter(hasVisit).length }; }).filter((c) => c.n >= 3 && c.v > 0).sort((a, b) => b.v / b.n - a.v / a.n)[0];
             const viaMail = s.inPeriod.filter((l) => l.bookedViaMail);
-            const mailKind = (st: string) => (st === AUTO_FOLLOWUP_STEP ? "Relance automatique d'abandon" : st === SECOND_FOLLOWUP_STEP ? 'Relance n°2' : 'E-mail de Céline');
+            const mailKind = (st: string) => (st === AUTO_FOLLOWUP_STEP ? 'Mail 1 (automatique)' : st === SECOND_FOLLOWUP_STEP ? 'Mail 2 (relance)' : 'Mail de Céline');
             const kinds = Array.from(new Set(viaMail.map((l) => mailKind(l.bookedViaMail!.step))));
             const totalRdv = s.inPeriod.filter(hasVisit).length;
             return (

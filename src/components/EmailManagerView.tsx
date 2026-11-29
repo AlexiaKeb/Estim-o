@@ -73,9 +73,11 @@ export const EmailManagerView: React.FC<Props> = ({ leads, onUpdateLead, onShowT
   const [steps, setSteps] = useState<Array<{ delay: number; subject: string; body: string }>>([]);
   const [active, setActive] = useState(0);
   const [view, setView] = useState<'compose' | 'follow'>('compose');
-  const [upcoming, setUpcoming] = useState<Array<{ id: string; leadName: string; subject: string; sendAt: string; abandon?: boolean }> | null>(null);
-  const [sentLogs, setSentLogs] = useState<Array<{ id: string; leadName: string; subject: string; status: string; sentAt: string; abandon?: boolean; abandon2?: boolean }> | null>(null);
-  const [onlyAbandon, setOnlyAbandon] = useState(false);
+  const [upcoming, setUpcoming] = useState<Array<{ id: string; leadName: string; subject: string; sendAt: string; abandon?: boolean; abandon2?: boolean }> | null>(null);
+  const [sentLogs, setSentLogs] = useState<Array<{ id: string; leadId: string; leadName: string; subject: string; status: string; sentAt: string; abandon?: boolean; abandon2?: boolean }> | null>(null);
+  const [kindF, setKindF] = useState<'all' | 'auto' | 'second' | 'celine'>('all');
+  const [sView, setSView] = useState<'mails' | 'contacts'>('mails');
+  const [openContact, setOpenContact] = useState<string | null>(null);
   // The message the advisor opened in the "Envoyés" list (what was really sent)
   const [openSent, setOpenSent] = useState<string | null>(null);
   // Filters and selection in the "Envoyés" list
@@ -351,17 +353,63 @@ export const EmailManagerView: React.FC<Props> = ({ leads, onUpdateLead, onShowT
 
   const loadFollow = () => {
     fetch('/api/relances/scheduled', { credentials: 'same-origin' }).then((r) => r.json()).then((d) => setUpcoming(d.items || [])).catch(() => setUpcoming([]));
-    fetch('/api/relances/history', { credentials: 'same-origin' }).then((r) => r.json()).then((d) => setSentLogs((d.logs || []).map((l: any) => ({ id: l.id, leadName: l.leadName, subject: l.subject, status: l.status, sentAt: l.sentAt, abandon: Boolean(l.abandon), abandon2: Boolean(l.abandon2) })))).catch(() => setSentLogs([]));
+    fetch('/api/relances/history', { credentials: 'same-origin' }).then((r) => r.json()).then((d) => setSentLogs((d.logs || []).map((l: any) => ({ id: l.id, leadId: String(l.leadId || l.leadName), leadName: l.leadName, subject: l.subject, status: l.status, sentAt: l.sentAt, abandon: Boolean(l.abandon), abandon2: Boolean(l.abandon2) })))).catch(() => setSentLogs([]));
   };
   useEffect(() => { if (view === 'follow') loadFollow(); }, [view]);
+  // Logique unique : 3 types de mails, toujours étiquetés pareil
+  type MailKind = 'auto' | 'second' | 'celine';
+  const kindOf = (l: { abandon?: boolean; abandon2?: boolean }): MailKind => (l.abandon2 ? 'second' : l.abandon ? 'auto' : 'celine');
+  const KIND_UI: Record<MailKind, { label: string; hint: string; cls: string; row: string }> = {
+    auto: { label: 'Mail 1 · automatique', hint: "Envoyé tout seul après l'estimation", cls: 'bg-[#DC2626] border-[#B91C1C] text-white', row: 'border-l-4 border-[#DC2626] bg-red-50/60 pl-2' },
+    second: { label: 'Mail 2 · relance', hint: 'Relance n°2 envoyée par Céline', cls: 'bg-orange-500 border-orange-700 text-white', row: 'border-l-4 border-orange-500 bg-orange-50/60 pl-2' },
+    celine: { label: 'Mail de Céline', hint: 'Message écrit ou choisi par Céline', cls: 'bg-sky-600 border-sky-800 text-white', row: 'border-l-4 border-sky-500 bg-sky-50/50 pl-2' },
+  };
+  const stat = useMemo(() => {
+    // Par contact : nombre de mails réellement envoyés + rang de chaque mail (1er, 2e…)
+    const per = new Map<string, Array<{ id: string; t: number }>>();
+    (sentLogs || []).filter((l) => l.status === 'envoye').forEach((l) => { const a = per.get(l.leadId) || []; a.push({ id: l.id, t: new Date(l.sentAt).getTime() }); per.set(l.leadId, a); });
+    const rank = new Map<string, number>();
+    const total = new Map<string, number>();
+    per.forEach((a, k) => { a.sort((x, y) => x.t - y.t).forEach((m, i) => rank.set(m.id, i + 1)); total.set(k, a.length); });
+    return { rank, total };
+  }, [sentLogs]);
   const shownLogs = (sentLogs || []).filter((l) => {
-    if (onlyAbandon && !l.abandon) return false;
+    if (kindF !== 'all' && kindOf(l) !== kindF) return false;
     if (l.status === 'annule') return false; // un message annulé (rendez-vous déjà pris…) n'est jamais parti : on ne l'affiche pas
     if (sStatus !== 'all' && l.status !== sStatus) return false;
     if (sPeriod !== 'all' && Date.now() - new Date(l.sentAt).getTime() > Number(sPeriod) * 86400000) return false;
     const needle = sq.trim().toLowerCase();
     return !needle || `${l.leadName} ${l.subject}`.toLowerCase().includes(needle);
   });
+  const renderSent = (l: NonNullable<typeof sentLogs>[number], showName = true) => {
+    const det = sentDetail[l.id];
+    const isOpen = openSent === l.id;
+    return (
+    <li key={l.id} className={`py-2 text-sm ${KIND_UI[kindOf(l)].row}`}>
+      <div className="flex items-start gap-2">
+      <input type="checkbox" aria-label={`Sélectionner le message à ${l.leadName}`} className="mt-1 h-4 w-4 shrink-0 accent-[#2B4BFF]" checked={sSel.has(l.id)} onChange={() => setSSel((prev) => { const n = new Set(prev); if (n.has(l.id)) n.delete(l.id); else n.add(l.id); return n; })} />
+      <button type="button" onClick={() => toggleSent(l.id)} aria-expanded={isOpen} className="min-w-0 flex-1 text-left rounded-lg hover:bg-stone-50 -mx-1 px-1">
+        <p className="font-semibold text-stone-900 truncate">{showName && <span className="uppercase mr-1.5">{l.leadName}</span>}<span title={KIND_UI[kindOf(l)].hint} className={`inline-flex items-center rounded-md border-2 px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wide ${KIND_UI[kindOf(l)].cls}`}>{KIND_UI[kindOf(l)].label}</span>{l.status === 'envoye' && <span className="ml-1 rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800">✓ envoyé</span>}{l.status === 'erreur' && <span className="ml-1 rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-bold text-rose-700">✗ échec</span>}{l.status === 'annule' && <span className="ml-1 rounded bg-stone-100 px-1.5 py-0.5 text-[10px] font-bold text-stone-600">non envoyé · annulé</span>}{l.status === 'envoye' && stat.total.get(l.leadId) ? <span className="ml-1 text-[10px] font-semibold text-stone-500">· {stat.rank.get(l.id)}ᵉ mail sur {stat.total.get(l.leadId)} reçu{(stat.total.get(l.leadId) || 0) > 1 ? 's' : ''} par ce contact</span> : null}</p>
+        <p className="text-xs text-stone-500 truncate">{l.subject || 'Sans objet'} • {new Date(l.sentAt).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })} • <span className="font-bold text-sky-700">{isOpen ? 'Masquer' : 'Voir le message'}</span></p>
+      </button>
+      <button type="button" onClick={() => void deleteSent([l.id])} disabled={sBusy} aria-label={`Supprimer le message à ${l.leadName}`} title="Supprimer ce message de la liste" className="shrink-0 rounded-full p-1.5 text-stone-400 hover:text-rose-600"><Trash2 className="w-4 h-4" /></button>
+      </div>
+      {isOpen && (
+        <div className="mt-2 rounded-xl border-[3px] border-[#0B0F1F] bg-[#FFF7E6] p-3 text-sm">
+          {det === 'loading' || !det ? <Loader2 className="w-4 h-4 animate-spin" /> : det === 'error' ? <p className="text-rose-700">Impossible d'afficher ce message.</p> : (
+            <>
+              <p className="text-[11px] text-stone-600">À : <strong>{det.recipient || 'adresse inconnue'}</strong></p>
+              <p className="mt-1 font-bold text-stone-900 border-b border-stone-300 pb-2 mb-2">{det.subject}</p>
+              <div className="rich-email text-stone-800" dangerouslySetInnerHTML={{ __html: det.html }} />
+              {l.status === 'erreur' && det.error && <p className="mt-2 text-xs text-rose-700">Erreur d'envoi : {det.error}</p>}
+              {l.status === 'annule' && <p className="mt-2 text-xs font-semibold text-stone-600">Ce message n'a pas été envoyé : il a été annulé{det.error ? ` (${String(det.error).replace(/^Rendez-vous pris$/, 'rendez-vous déjà pris')})` : ''}.</p>}
+            </>
+          )}
+        </div>
+      )}
+    </li>
+    );
+  };
   const deleteSent = async (ids: string[]) => {
     if (!ids.length) return;
     if (!window.confirm(`Supprimer ${ids.length} message${ids.length > 1 ? 's' : ''} de la liste « Envoyés » ? Les e-mails déjà partis ne sont pas rappelés.`)) return;
@@ -500,8 +548,8 @@ export const EmailManagerView: React.FC<Props> = ({ leads, onUpdateLead, onShowT
             {upcoming === null ? <Loader2 className="w-4 h-4 animate-spin" /> : upcoming.length === 0 ? <p className="text-sm text-stone-400">Rien de programmé.</p> : (
               <ul className="divide-y divide-stone-100 max-h-[32rem] overflow-y-auto">
                 {upcoming.map((u) => (
-                  <li key={u.id} className={`py-2 flex items-center gap-2 text-sm ${u.abandon ? 'border-l-4 border-[#DC2626] bg-red-50/60 pl-2' : ''}`}>
-                    <div className="min-w-0 flex-1"><p className="font-semibold text-stone-900 truncate uppercase">{u.leadName} {u.abandon && <AbandonBadge className="ml-1 align-middle" />}</p><p className="text-xs text-stone-500 truncate">{u.subject || 'Sans objet'} • {new Date(u.sendAt).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</p></div>
+                  <li key={u.id} className={`py-2 flex items-center gap-2 text-sm ${KIND_UI[kindOf(u)].row}`}>
+                    <div className="min-w-0 flex-1"><p className="font-semibold text-stone-900 truncate uppercase">{u.leadName} <span className={`ml-1 inline-flex items-center rounded-md border-2 px-1.5 py-0.5 align-middle text-[10px] font-black uppercase tracking-wide ${KIND_UI[kindOf(u)].cls}`}>{KIND_UI[kindOf(u)].label}</span></p><p className="text-xs text-stone-500 truncate">{u.subject || 'Sans objet'} • {new Date(u.sendAt).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</p></div>
                     <button type="button" onClick={() => cancelScheduled(u.id)} className="text-xs underline text-rose-700 shrink-0">Annuler</button>
                   </li>
                 ))}
@@ -510,16 +558,33 @@ export const EmailManagerView: React.FC<Props> = ({ leads, onUpdateLead, onShowT
           </section>
           <section className="bg-white rounded-2xl border border-stone-200 p-4">
             <h2 className="text-base font-bold text-stone-900">Envoyés</h2>
-            <p className="text-xs text-stone-500 mb-3">Les 300 derniers messages. Cliquez sur un message pour le relire.</p>
+            <p className="text-xs text-stone-500 mb-2">Les 300 derniers messages. Cliquez sur un message pour le relire.</p>
+            <div className="mb-3 flex flex-wrap items-center gap-2 text-[11px]">
+              <span className="rounded-md border-2 border-[#B91C1C] bg-[#DC2626] px-1.5 py-0.5 font-black uppercase text-white">Mail 1 · automatique</span><span className="text-stone-500">après l'estimation</span>
+              <span className="rounded-md border-2 border-orange-700 bg-orange-500 px-1.5 py-0.5 font-black uppercase text-white">Mail 2 · relance</span><span className="text-stone-500">~10 jours après</span>
+              <span className="rounded-md border-2 border-sky-800 bg-sky-600 px-1.5 py-0.5 font-black uppercase text-white">Mail de Céline</span><span className="text-stone-500">tout le reste</span>
+            </div>
+            <div className="mb-3 inline-flex rounded-full bg-stone-100 p-1 text-xs font-bold" role="tablist" aria-label="Affichage des messages envoyés">
+              {([['mails', 'Tous les mails'], ['contacts', 'Par contact']] as const).map(([k, l]) => (
+                <button key={k} type="button" role="tab" aria-selected={sView === k} onClick={() => setSView(k)} className={`rounded-full px-3.5 py-1.5 ${sView === k ? 'bg-[#0B0F1F] text-white' : 'text-stone-600'}`}>{l}</button>
+              ))}
+            </div>
             {sentLogs !== null && sentLogs.length > 0 && (
               <div className="mb-3 space-y-2">
                 <input value={sq} onChange={(e) => setSq(e.target.value)} placeholder="Rechercher un nom, un objet…" aria-label="Rechercher dans les messages envoyés" className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm" />
                 <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                  {([['all', 'Tous'], ['envoye', 'Envoyés'], ['erreur', 'Échecs']] as const).map(([k, l]) => (
+                  {([['all', 'Tous'], ['envoye', '✓ Envoyés'], ['erreur', '✗ Échecs']] as const).map(([k, l]) => (
                     <button key={k} type="button" onClick={() => setSStatus(k)} className={`rounded-full px-3 py-1 font-bold ${sStatus === k ? 'bg-[#0B0F1F] text-white' : 'bg-stone-100 text-stone-600 hover:bg-stone-200'}`}>{l}</button>
                   ))}
-                  <button type="button" id="filter-abandon" aria-pressed={onlyAbandon} onClick={() => setOnlyAbandon((v) => !v)} className={`rounded-full border-2 border-[#DC2626] px-3 py-1 font-bold ${onlyAbandon ? 'bg-[#DC2626] text-white' : 'bg-white text-[#B91C1C] hover:bg-red-50'}`}>Mails d'abandon</button>
-                  <span className="mx-1 text-stone-300">|</span>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                  <span className="font-semibold text-stone-500">Type :</span>
+                  {([['all', 'Tous', ''], ['auto', 'Mail 1 · auto', 'auto'], ['second', 'Mail 2 · relance', 'second'], ['celine', 'Mails de Céline', 'celine']] as const).map(([k, l, kk]) => (
+                    <button key={k} type="button" id={k === 'auto' ? 'filter-abandon' : undefined} onClick={() => setKindF(k)} className={`rounded-full border-2 px-3 py-1 font-bold ${kindF === k ? (kk ? `${KIND_UI[kk as MailKind].cls}` : 'border-[#0B0F1F] bg-[#0B0F1F] text-white') : 'border-stone-200 bg-white text-stone-600 hover:bg-stone-50'}`}>{l}</button>
+                  ))}
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                  <span className="font-semibold text-stone-500">Période :</span>
                   {([['all', 'Tout'], ['30', '30 jours'], ['7', '7 jours']] as const).map(([k, l]) => (
                     <button key={k} type="button" onClick={() => setSPeriod(k)} className={`rounded-full px-3 py-1 font-bold ${sPeriod === k ? 'bg-sky-600 text-white' : 'bg-sky-50 text-sky-800 hover:bg-sky-100'}`}>{l}</button>
                   ))}
@@ -536,37 +601,37 @@ export const EmailManagerView: React.FC<Props> = ({ leads, onUpdateLead, onShowT
               </div>
             )}
             {sentLogs === null ? <Loader2 className="w-4 h-4 animate-spin" /> : sentLogs.length === 0 ? <p className="text-sm text-stone-400">Aucun message envoyé.</p> : shownLogs.length === 0 ? <p className="text-sm text-stone-400">Aucun message ne correspond à ces filtres.</p> : (
+              sView === 'mails' ? (
               <ul className="divide-y divide-stone-100 max-h-[32rem] overflow-y-auto">
-                {shownLogs.map((l) => {
-                  const det = sentDetail[l.id];
-                  const isOpen = openSent === l.id;
+                {shownLogs.map((l) => renderSent(l))}
+              </ul>
+              ) : (
+              <ul className="space-y-2 max-h-[32rem] overflow-y-auto">
+                {Array.from(shownLogs.reduce((m, l) => { const a = m.get(l.leadId) || []; a.push(l); m.set(l.leadId, a); return m; }, new Map<string, typeof shownLogs>()).entries()).map(([id, mails]) => {
+                  const sentOk = mails.filter((m) => m.status === 'envoye');
+                  const fails = mails.filter((m) => m.status === 'erreur').length;
+                  const open = openContact === id;
+                  const chrono = [...mails].sort((x, y) => new Date(x.sentAt).getTime() - new Date(y.sentAt).getTime());
+                  const last = [...mails].sort((x, y) => new Date(y.sentAt).getTime() - new Date(x.sentAt).getTime())[0];
                   return (
-                  <li key={l.id} className={`py-2 text-sm ${l.abandon ? 'border-l-4 border-[#DC2626] bg-red-50/60 pl-2' : ''}`}>
-                    <div className="flex items-start gap-2">
-                    <input type="checkbox" aria-label={`Sélectionner le message à ${l.leadName}`} className="mt-1 h-4 w-4 shrink-0 accent-[#2B4BFF]" checked={sSel.has(l.id)} onChange={() => setSSel((prev) => { const n = new Set(prev); if (n.has(l.id)) n.delete(l.id); else n.add(l.id); return n; })} />
-                    <button type="button" onClick={() => toggleSent(l.id)} aria-expanded={isOpen} className="min-w-0 flex-1 text-left rounded-lg hover:bg-stone-50 -mx-1 px-1">
-                      <p className="font-semibold text-stone-900 truncate"><span className="uppercase">{l.leadName}</span> {l.abandon && <AbandonBadge second={l.abandon2} className="ml-1 align-middle" />} {l.status === 'erreur' && <span className="text-[10px] font-bold text-rose-700 bg-rose-50 rounded px-1.5 py-0.5 ml-1">échec</span>}{l.status === 'annule' && <span className="text-[10px] font-bold text-stone-600 bg-stone-100 rounded px-1.5 py-0.5 ml-1">non envoyé · annulé</span>}</p>
-                      <p className="text-xs text-stone-500 truncate">{l.subject || 'Sans objet'} • {new Date(l.sentAt).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })} • <span className="font-bold text-sky-700">{isOpen ? 'Masquer' : 'Voir le message'}</span></p>
-                    </button>
-                    <button type="button" onClick={() => void deleteSent([l.id])} disabled={sBusy} aria-label={`Supprimer le message à ${l.leadName}`} title="Supprimer ce message de la liste" className="shrink-0 rounded-full p-1.5 text-stone-400 hover:text-rose-600"><Trash2 className="w-4 h-4" /></button>
-                    </div>
-                    {isOpen && (
-                      <div className="mt-2 rounded-xl border-[3px] border-[#0B0F1F] bg-[#FFF7E6] p-3 text-sm">
-                        {det === 'loading' || !det ? <Loader2 className="w-4 h-4 animate-spin" /> : det === 'error' ? <p className="text-rose-700">Impossible d'afficher ce message.</p> : (
-                          <>
-                            <p className="text-[11px] text-stone-600">À : <strong>{det.recipient || 'adresse inconnue'}</strong></p>
-                            <p className="mt-1 font-bold text-stone-900 border-b border-stone-300 pb-2 mb-2">{det.subject}</p>
-                            <div className="rich-email text-stone-800" dangerouslySetInnerHTML={{ __html: det.html }} />
-                            {l.status === 'erreur' && det.error && <p className="mt-2 text-xs text-rose-700">Erreur d'envoi : {det.error}</p>}
-                            {l.status === 'annule' && <p className="mt-2 text-xs font-semibold text-stone-600">Ce message n'a pas été envoyé : il a été annulé{det.error ? ` (${String(det.error).replace(/^Rendez-vous pris$/, 'rendez-vous déjà pris')})` : ''}.</p>}
-                          </>
-                        )}
-                      </div>
-                    )}
-                  </li>
+                    <li key={id} className="rounded-xl border border-stone-200 bg-white">
+                      <button type="button" aria-expanded={open} onClick={() => setOpenContact(open ? null : id)} className="w-full px-3 py-2 text-left">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="truncate font-bold uppercase text-stone-900">{mails[0].leadName}</span>
+                          <span className="shrink-0 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-extrabold text-emerald-800">{sentOk.length} mail{sentOk.length > 1 ? 's' : ''} reçu{sentOk.length > 1 ? 's' : ''}</span>
+                        </div>
+                        <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                          {(['auto', 'second', 'celine'] as MailKind[]).map((k) => { const n = sentOk.filter((m) => kindOf(m) === k).length; return n ? <span key={k} className={`inline-flex items-center rounded-md border-2 px-1.5 py-0.5 text-[10px] font-black uppercase ${KIND_UI[k].cls}`}>{KIND_UI[k].label}{n > 1 ? ` ×${n}` : ''}</span> : null; })}
+                          {fails > 0 && <span className="rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-bold text-rose-700">✗ {fails} échec{fails > 1 ? 's' : ''}</span>}
+                          <span className="text-[11px] text-stone-500">dernier : {new Date(last.sentAt).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</span>
+                        </div>
+                      </button>
+                      {open && <ul className="divide-y divide-stone-100 border-t border-stone-100 px-3">{chrono.map((m) => renderSent(m, false))}</ul>}
+                    </li>
                   );
                 })}
               </ul>
+              )
             )}
           </section>
         </div>

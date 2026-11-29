@@ -68,12 +68,12 @@ export const LeadMailHistory: React.FC<{ leadId: string; lead?: Pick<Lead, 'emai
   // Repère de chaque e-mail : d'où il vient (relance automatique, relance n°2, message de Céline, séquence de suivi)
   const kind = (r: MailRow) =>
     isSecondAbandonStep(r.step)
-      ? { label: 'Relance n°2 · manuelle', cls: 'bg-white text-[#B91C1C] border-[#DC2626]' }
+      ? { label: 'Mail 2 · relance', cls: 'bg-orange-500 text-white border-orange-700' }
       : isAbandonStep(r.step)
-        ? { label: 'Relance automatique', cls: 'bg-[#DC2626] text-white border-[#B91C1C]' }
+        ? { label: 'Mail 1 · automatique', cls: 'bg-[#DC2626] text-white border-[#B91C1C]' }
         : !r.step || r.step === 'E-mail personnalisé'
-          ? { label: 'E-mail de Céline', cls: 'bg-[#2B4BFF] text-white border-[#1E3AD1]' }
-          : { label: 'Suivi programmé', cls: 'bg-violet-600 text-white border-violet-800' };
+          ? { label: 'Mail de Céline', cls: 'bg-sky-600 text-white border-sky-800' }
+          : { label: 'Mail de Céline · séquence', cls: 'bg-violet-600 text-white border-violet-800' };
 
   const Group: React.FC<{ title: string; hint: string; icon: React.ReactNode; tone: string; count: number; children: React.ReactNode }> = ({ title, hint, icon, tone, count, children }) => (
     <section className={`rounded-xl border-l-[6px] ${tone} bg-white border border-stone-200 overflow-hidden`}>
