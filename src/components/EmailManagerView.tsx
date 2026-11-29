@@ -355,7 +355,7 @@ export const EmailManagerView: React.FC<Props> = ({ leads, onUpdateLead, onShowT
     fetch('/api/relances/scheduled', { credentials: 'same-origin' }).then((r) => r.json()).then((d) => setUpcoming(d.items || [])).catch(() => setUpcoming([]));
     fetch('/api/relances/history', { credentials: 'same-origin' }).then((r) => r.json()).then((d) => setSentLogs((d.logs || []).map((l: any) => ({ id: l.id, leadId: String(l.leadId || l.leadName), leadName: l.leadName, subject: l.subject, status: l.status, sentAt: l.sentAt, abandon: Boolean(l.abandon), abandon2: Boolean(l.abandon2) })))).catch(() => setSentLogs([]));
   };
-  useEffect(() => { if (view === 'follow') loadFollow(); }, [view]);
+  useEffect(() => { loadFollow(); }, [view]);
   // Logique unique : 3 types de mails, toujours étiquetés pareil
   type MailKind = 'auto' | 'second' | 'celine';
   const kindOf = (l: { abandon?: boolean; abandon2?: boolean }): MailKind => (l.abandon2 ? 'second' : l.abandon ? 'auto' : 'celine');
@@ -373,6 +373,16 @@ export const EmailManagerView: React.FC<Props> = ({ leads, onUpdateLead, onShowT
     per.forEach((a, k) => { a.sort((x, y) => x.t - y.t).forEach((m, i) => rank.set(m.id, i + 1)); total.set(k, a.length); });
     return { rank, total };
   }, [sentLogs]);
+  const lastMail = useMemo(() => {
+    const m = new Map<string, { kind: MailKind; t: number; n: number }>();
+    (sentLogs || []).filter((l) => l.status === 'envoye').forEach((l) => {
+      const t = new Date(l.sentAt).getTime();
+      const cur = m.get(l.leadId);
+      m.set(l.leadId, { kind: !cur || t > cur.t ? kindOf(l) : cur.kind, t: Math.max(t, cur?.t || 0), n: (cur?.n || 0) + 1 });
+    });
+    return m;
+  }, [sentLogs]);
+  const agoLabel = (t: number) => { const d = Math.floor((Date.now() - t) / 86400000); return d <= 0 ? "aujourd'hui" : d === 1 ? 'hier' : `il y a ${d} j`; };
   const shownLogs = (sentLogs || []).filter((l) => {
     if (kindF !== 'all' && kindOf(l) !== kindF) return false;
     if (l.status === 'annule') return false; // un message annulé (rendez-vous déjà pris…) n'est jamais parti : on ne l'affiche pas
@@ -694,7 +704,12 @@ export const EmailManagerView: React.FC<Props> = ({ leads, onUpdateLead, onShowT
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-bold uppercase text-stone-900">{l.name}</span>
                         <span className="block truncate text-[11px] text-stone-500">{l.city} • {l.propertyType} {l.surface} m²{l.estimatedValue ? ` • ${l.estimatedValue.toLocaleString('fr-FR')} €` : ''}</span>
-                        {(() => { const a = leadAge(l.createdAtIso); return a ? <span className={`mt-0.5 inline-block rounded-full border px-2 py-0.5 text-[10px] font-bold ${a.cls}`}>{a.label}</span> : null; })()}
+                        <span className="mt-0.5 flex flex-wrap items-center gap-1">
+                          {(() => { const a = leadAge(l.createdAtIso); return a ? <span className={`inline-block rounded-full border px-2 py-0.5 text-[10px] font-bold ${a.cls}`}>{a.label}</span> : null; })()}
+                          {sentLogs === null ? null : (() => { const lm = lastMail.get(l.id); return lm ? (
+                            <span title={KIND_UI[lm.kind].hint} className="inline-flex items-center gap-1 text-[10px] font-semibold text-stone-600">✉️ Dernier mail :<span className={`rounded-md border-2 px-1.5 py-0.5 font-black uppercase ${KIND_UI[lm.kind].cls}`}>{KIND_UI[lm.kind].label}</span>{agoLabel(lm.t)} · {lm.n} envoyé{lm.n > 1 ? 's' : ''}</span>
+                          ) : <span className="text-[10px] font-semibold text-stone-400">✉️ Aucun mail envoyé</span>; })()}
+                        </span>
                       </span>
                       <span className="hidden w-52 truncate text-xs text-stone-500 md:block">{sendable(l) ? l.email : <span className="font-semibold text-rose-600">pas d'e-mail valide</span>}</span>
                       {stage !== 'vente' && <button type="button" onClick={(e) => { e.stopPropagation(); advance(l); }} className="hidden shrink-0 text-[11px] font-semibold text-sky-700 underline sm:block">{nextLabel[stage]} →</button>}
