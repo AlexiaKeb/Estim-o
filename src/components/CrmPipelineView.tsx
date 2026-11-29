@@ -273,6 +273,15 @@ export const CrmPipelineView: React.FC<Props> = ({
   const pipeVisits = sortByAppointment<Lead>(activeLeads.filter((l) => stageOf(l) === 'r1'), (l) => ({ date: l.meetingDate, time: l.meetingTime }));
   const pipeLeads = activeLeads.filter((l) => stageOf(l) === 'lead').sort((a, b) => (b.createdAtIso || '').localeCompare(a.createdAtIso || ''));
 
+  // Navigation « précédent / suivant » : dans la colonne (étape) du dossier ouvert, dans l'ordre affiché
+  const navList: Lead[] = selectedLeadDrawer
+    ? selectedLeadDrawer.archive ? archivedLeads : ({ lead: pipeLeads, r1: pipeVisits, r2: pipeR2, mandat: pipeMandates, vente: pipeSold } as Record<string, Lead[]>)[stageOf(selectedLeadDrawer)] || []
+    : [];
+  const navIdx = selectedLeadDrawer ? navList.findIndex((l) => l.id === selectedLeadDrawer.id) : -1;
+  const openNeighbour = (delta: number) => {
+    const t = navList[navIdx + delta];
+    if (t) setSelectedLeadDrawer(t);
+  };
 
   const archiveLead = (lead: Lead, kind: 'mandat_perdu' | 'autre') => {
     const reason = window.prompt(kind === 'mandat_perdu' ? 'Mandat perdu : pourquoi ? (facultatif, par exemple « signé avec une autre agence »)' : 'Archiver ce dossier : motif ? (facultatif)', '');
@@ -879,7 +888,16 @@ export const CrmPipelineView: React.FC<Props> = ({
       {/* FICHE DU DOSSIER : page pleine largeur */}
       {selectedLeadDrawer && (
         <div className="animate-in fade-in" ref={(el) => { if (el && lastOpened.current !== selectedLeadDrawer.id) { lastOpened.current = selectedLeadDrawer.id; window.scrollTo({ top: 0 }); } }}>
-          <button type="button" onClick={() => setSelectedLeadDrawer(null)} className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-white border border-stone-300 hover:bg-stone-50 px-4 py-2 text-sm font-bold text-stone-800 shadow-sm">← Retour aux dossiers</button>
+          <div className="sticky top-0 z-20 -mx-1 mb-3 flex flex-wrap items-center gap-2 bg-[#FFF7E6]/95 px-1 py-2 backdrop-blur">
+            <button type="button" onClick={() => setSelectedLeadDrawer(null)} className="inline-flex items-center gap-1.5 rounded-full bg-white border border-stone-300 hover:bg-stone-50 px-4 py-2 text-sm font-bold text-stone-800 shadow-sm">← Retour aux dossiers</button>
+            {navIdx >= 0 && navList.length > 1 && (
+              <div className="ml-auto inline-flex items-center gap-1.5">
+                <button type="button" disabled={navIdx <= 0} onClick={() => openNeighbour(-1)} className="rounded-full border border-stone-300 bg-white px-3.5 py-2 text-sm font-bold text-stone-800 shadow-sm hover:bg-stone-50 disabled:opacity-40">← Précédent</button>
+                <span className="px-1 text-xs font-bold text-stone-500">{navIdx + 1} / {navList.length}</span>
+                <button type="button" disabled={navIdx >= navList.length - 1} onClick={() => openNeighbour(1)} className="rounded-full bg-[#0B0F1F] px-3.5 py-2 text-sm font-bold text-white shadow-sm hover:bg-stone-800 disabled:opacity-40">Suivant →</button>
+              </div>
+            )}
+          </div>
           <div className="bg-white rounded-3xl border border-stone-200 shadow-sm w-full overflow-hidden flex flex-col">
             {/* Modal Header */}
             <div className="bg-slate-900 text-white p-5 sm:p-6 flex items-start justify-between">
