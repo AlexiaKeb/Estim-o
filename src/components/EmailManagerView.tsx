@@ -77,6 +77,7 @@ export const EmailManagerView: React.FC<Props> = ({ leads, onUpdateLead, onShowT
   const [sentLogs, setSentLogs] = useState<Array<{ id: string; leadId: string; leadName: string; subject: string; status: string; sentAt: string; abandon?: boolean; abandon2?: boolean }> | null>(null);
   const [kindF, setKindF] = useState<'all' | 'auto' | 'second' | 'celine'>('all');
   const [sView, setSView] = useState<'mails' | 'contacts'>('mails');
+  const [delivery, setDelivery] = useState<Record<string, string>>({});
   const [openContact, setOpenContact] = useState<string | null>(null);
   // The message the advisor opened in the "Envoyés" list (what was really sent)
   const [openSent, setOpenSent] = useState<string | null>(null);
@@ -391,6 +392,23 @@ export const EmailManagerView: React.FC<Props> = ({ leads, onUpdateLead, onShowT
     const needle = sq.trim().toLowerCase();
     return !needle || `${l.leadName} ${l.subject}`.toLowerCase().includes(needle);
   });
+  // État de livraison des messages affichés (les 25 premiers pas encore résolus), demandé par petits paquets
+  const toCheck = shownLogs.filter((l) => l.status === 'envoye' && !delivery[l.id]).slice(0, 25).map((l) => l.id);
+  const toCheckKey = toCheck.join(',');
+  useEffect(() => {
+    if (!toCheck.length) return;
+    let off = false;
+    fetch('/api/relances/delivery', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids: toCheck }) })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (!off && d?.states) setDelivery((x) => { const n = { ...x }; toCheck.forEach((id) => { n[id] = d.states[id]?.key || 'none'; }); return n; }); })
+      .catch(() => {});
+    return () => { off = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [toCheckKey]);
+  const deliveryIcon = (id: string) => {
+    const k = delivery[id];
+    return k === 'ok' ? <span title="Délivré" className="ml-1 text-xs">✅</span> : k === 'bad' ? <span title="Refusé ou signalé : ouvrez le message" className="ml-1 text-xs">⛔</span> : k === 'wait' ? <span title="Livraison en cours" className="ml-1 text-xs">⏳</span> : null;
+  };
   const renderSent = (l: NonNullable<typeof sentLogs>[number], showName = true) => {
     const det = sentDetail[l.id];
     const isOpen = openSent === l.id;
@@ -399,7 +417,7 @@ export const EmailManagerView: React.FC<Props> = ({ leads, onUpdateLead, onShowT
       <div className="flex items-start gap-2">
       <input type="checkbox" aria-label={`Sélectionner le message à ${l.leadName}`} className="mt-1 h-4 w-4 shrink-0 accent-[#2B4BFF]" checked={sSel.has(l.id)} onChange={() => setSSel((prev) => { const n = new Set(prev); if (n.has(l.id)) n.delete(l.id); else n.add(l.id); return n; })} />
       <button type="button" onClick={() => toggleSent(l.id)} aria-expanded={isOpen} className="min-w-0 flex-1 text-left rounded-lg hover:bg-stone-50 -mx-1 px-1">
-        <p className="font-semibold text-stone-900 truncate">{showName && <span className="uppercase mr-1.5">{l.leadName}</span>}<span title={KIND_UI[kindOf(l)].hint} className={`inline-flex items-center rounded-md border-2 px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wide ${KIND_UI[kindOf(l)].cls}`}>{KIND_UI[kindOf(l)].label}</span>{l.status === 'envoye' && <span className="ml-1 rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800">✓ envoyé</span>}{l.status === 'erreur' && <span className="ml-1 rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-bold text-rose-700">✗ échec</span>}{l.status === 'annule' && <span className="ml-1 rounded bg-stone-100 px-1.5 py-0.5 text-[10px] font-bold text-stone-600">non envoyé · annulé</span>}{l.status === 'envoye' && stat.total.get(l.leadId) ? <span className="ml-1 text-[10px] font-semibold text-stone-500">· {stat.rank.get(l.id)}ᵉ mail sur {stat.total.get(l.leadId)} reçu{(stat.total.get(l.leadId) || 0) > 1 ? 's' : ''} par ce contact</span> : null}</p>
+        <p className="font-semibold text-stone-900 truncate">{showName && <span className="uppercase mr-1.5">{l.leadName}</span>}<span title={KIND_UI[kindOf(l)].hint} className={`inline-flex items-center rounded-md border-2 px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wide ${KIND_UI[kindOf(l)].cls}`}>{KIND_UI[kindOf(l)].label}</span>{l.status === 'envoye' && <span className="ml-1 rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800">✓ envoyé</span>}{l.status === 'envoye' && deliveryIcon(l.id)}{l.status === 'erreur' && <span className="ml-1 rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-bold text-rose-700">✗ échec</span>}{l.status === 'annule' && <span className="ml-1 rounded bg-stone-100 px-1.5 py-0.5 text-[10px] font-bold text-stone-600">non envoyé · annulé</span>}{l.status === 'envoye' && stat.total.get(l.leadId) ? <span className="ml-1 text-[10px] font-semibold text-stone-500">· {stat.rank.get(l.id)}ᵉ mail sur {stat.total.get(l.leadId)} reçu{(stat.total.get(l.leadId) || 0) > 1 ? 's' : ''} par ce contact</span> : null}</p>
         <p className="text-xs text-stone-500 truncate">{l.subject || 'Sans objet'} • {new Date(l.sentAt).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })} • <span className="font-bold text-sky-700">{isOpen ? 'Masquer' : 'Voir le message'}</span></p>
       </button>
       <button type="button" onClick={() => void deleteSent([l.id])} disabled={sBusy} aria-label={`Supprimer le message à ${l.leadName}`} title="Supprimer ce message de la liste" className="shrink-0 rounded-full p-1.5 text-stone-400 hover:text-rose-600"><Trash2 className="w-4 h-4" /></button>
