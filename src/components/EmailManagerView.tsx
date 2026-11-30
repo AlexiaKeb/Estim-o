@@ -86,7 +86,7 @@ export const EmailManagerView: React.FC<Props> = ({ leads, onUpdateLead, onShowT
   const [sPeriod, setSPeriod] = useState<'all' | '7' | '30'>('all');
   const [sSel, setSSel] = useState<Set<string>>(new Set());
   const [sBusy, setSBusy] = useState(false);
-  const [sentDetail, setSentDetail] = useState<Record<string, { subject: string; html: string; recipient: string; error: string | null } | 'loading' | 'error'>>({});
+  const [sentDetail, setSentDetail] = useState<Record<string, { subject: string; html: string; recipient: string; error: string | null; delivery?: { key: string; label: string; detail: string } | null } | 'loading' | 'error'>>({});
   // Recherche et filtres de la liste des contacts (utile avec des centaines de dossiers)
   const [q, setQ] = useState('');
   const [cityF, setCityF] = useState('');
@@ -409,6 +409,7 @@ export const EmailManagerView: React.FC<Props> = ({ leads, onUpdateLead, onShowT
           {det === 'loading' || !det ? <Loader2 className="w-4 h-4 animate-spin" /> : det === 'error' ? <p className="text-rose-700">Impossible d'afficher ce message.</p> : (
             <>
               <p className="text-[11px] text-stone-600">À : <strong>{det.recipient || 'adresse inconnue'}</strong></p>
+                            {det.delivery && <p className={`mt-1 rounded-lg px-2 py-1.5 text-xs font-semibold ${det.delivery.key === 'ok' ? 'bg-emerald-100 text-emerald-900' : det.delivery.key === 'bad' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-900'}`}>{det.delivery.key === 'ok' ? '✅' : det.delivery.key === 'bad' ? '⛔' : '⏳'} {det.delivery.detail}</p>}
               <p className="mt-1 font-bold text-stone-900 border-b border-stone-300 pb-2 mb-2">{det.subject}</p>
               <div className="rich-email text-stone-800" dangerouslySetInnerHTML={{ __html: det.html }} />
               {l.status === 'erreur' && det.error && <p className="mt-2 text-xs text-rose-700">Erreur d'envoi : {det.error}</p>}
@@ -443,7 +444,7 @@ export const EmailManagerView: React.FC<Props> = ({ leads, onUpdateLead, onShowT
     setSentDetail((d) => ({ ...d, [id]: 'loading' }));
     fetch(`/api/relances/${id}/content`, { credentials: 'same-origin' })
       .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then((d) => setSentDetail((x) => ({ ...x, [id]: { subject: d.subject, html: d.html, recipient: d.recipient, error: d.error } })))
+      .then((d) => setSentDetail((x) => ({ ...x, [id]: { subject: d.subject, html: d.html, recipient: d.recipient, error: d.error, delivery: d.delivery } })))
       .catch(() => setSentDetail((x) => ({ ...x, [id]: 'error' })));
   };
   const cancelScheduled = async (id: string) => {

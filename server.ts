@@ -1034,13 +1034,42 @@ async function startServer() {
   app.get("/api/relances/:id/content", requireAgent, async (req: Request, res: Response) => {
     const client = getSupabaseAdmin();
     if (!client || !isUuidStr(req.params.id)) return res.status(400).json({ error: "Identifiant invalide" });
-    const { data: row } = await client.from("relances").select("id, lead_id, subject, message, status, sent_at, recipient, error, created_at").eq("id", req.params.id).maybeSingle();
+    const { data: row } = await client.from("relances").select("id, lead_id, subject, message, status, sent_at, recipient, error, created_at, provider_id").eq("id", req.params.id).maybeSingle();
     if (!row) return res.status(404).json({ error: "Message introuvable" });
     const { data: lead } = await client.from("leads").select("*").eq("id", row.lead_id).maybeSingle();
     const filled = lead ? fillVariables(row.message || "", lead) : row.message || "";
     const subject = lead ? fillVariables(row.subject || "Votre estimation", lead) : row.subject || "";
     const html = isHtmlBody(filled) ? sanitizeEmailHtml(filled) : plainToHtml(filled);
-    res.json({ id: row.id, subject, html, recipient: row.recipient || lead?.email || "", status: row.status, sentAt: row.sent_at || row.created_at, error: row.error || null });
+    // Real delivery state, asked to Resend on demand (delivered, bounced, spam complaint…)
+    let delivery: { key: string; label: string; detail: string } | null = null;
+    if (row.status === "envoye" && row.provider_id && process.env.RESEND_API_KEY) {
+      try {
+        const r = await fetch(`${process.env.RESEND_API_BASE || "https://api.resend.com"}/emails/${encodeURIComponent(row.provider_id)}`, { headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}` } });
+        if (r.ok) {
+          const d: any = await r.json();
+          const ev = String(d.last_event || "");
+          const map: Record<string, [string, string]> = {
+            delivered: ["ok", "Délivré dans la boîte du destinataire (ce qui ne veut pas dire lu, ni hors spam)."],
+            opened: ["ok", "Délivré et ouvert."],
+            clicked: ["ok", "Délivré, ouvert et un lien a été cliqué."],
+            sent: ["wait", "Remis au serveur du destinataire, confirmation de réception en attente."],
+            queued: ["wait", "En file d'attente chez Resend."],
+            scheduled: ["wait", "Programmé."],
+            delivery_delayed: ["wait", "Livraison retardée : le serveur du destinataire n'a pas répondu, nouvel essai en cours."],
+            bounced: ["bad", "Refusé : l'adresse n'existe pas ou la boîte rejette le message. Vérifiez l'adresse."],
+            complained: ["bad", "Le destinataire l'a signalé comme spam."],
+            suppressed: ["bad", "Non envoyé : l'adresse est bloquée chez Resend (échec ou plainte précédente)."],
+            canceled: ["bad", "Annulé avant envoi."],
+            failed: ["bad", "Échec d'envoi chez Resend."],
+          };
+          const [key, detail] = map[ev] || ["wait", ev ? `État Resend : ${ev}` : "État inconnu."];
+          delivery = { key, label: ev || "inconnu", detail };
+        } else if (r.status === 401 || r.status === 403) {
+          delivery = { key: "na", label: "indisponible", detail: "La clé Resend du site ne permet que l'envoi : l'état de livraison est visible dans Resend › Emails." };
+        }
+      } catch { /* état de livraison indisponible : le message reste lisible */ }
+    }
+    res.json({ id: row.id, subject, html, recipient: row.recipient || lead?.email || "", status: row.status, sentAt: row.sent_at || row.created_at, error: row.error || null, delivery });
   });
 
   app.get("/api/relances/history", requireAgent, async (_req: Request, res: Response) => {
