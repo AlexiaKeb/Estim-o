@@ -1187,18 +1187,18 @@ export const CrmPipelineView: React.FC<Props> = ({
                   </div>
 
                   {/* Date et heure de réception du lead */}
-                  <div className="bg-slate-50 px-2.5 py-2 rounded-xl border border-slate-200 flex flex-col justify-between" id="lead-received">
+                  <div className="bg-slate-50 px-2.5 py-2 rounded-xl border border-slate-200 flex flex-col justify-center gap-1" id="lead-received">
                     <span className="text-[10px] text-slate-500 font-bold uppercase">Reçu le</span>
-                    <div className="text-[11px] font-semibold text-slate-700 leading-snug">{selectedLeadDrawer.createdAtIso ? frDateTimeShort(selectedLeadDrawer.createdAtIso) : selectedLeadDrawer.createdAt}</div>
+                    <div className="text-xs font-bold text-slate-900 leading-snug">{selectedLeadDrawer.createdAtIso ? frDateTime(selectedLeadDrawer.createdAtIso) : selectedLeadDrawer.createdAt}</div>
                   </div>
 
                   {/* Origine du lead */}
                   {(() => {
                     const ch = leadChannel(selectedLeadDrawer.attribution);
                     return (
-                      <div className="bg-slate-50 px-2.5 py-2 rounded-xl border border-slate-200 flex flex-col justify-between" id="lead-origin" title={[ch.label, ch.detail].filter(Boolean).join(' • ')}>
+                      <div className="bg-slate-50 px-2.5 py-2 rounded-xl border border-slate-200 flex flex-col justify-center gap-1" id="lead-origin" title={[ch.label, ch.detail].filter(Boolean).join(' • ')}>
                         <span className="text-[10px] text-slate-500 font-bold uppercase">Origine</span>
-                        <div className="text-[11px] font-semibold text-slate-700 leading-snug">{ch.label}{ch.detail ? <span className="block truncate font-normal text-slate-500">{ch.detail}</span> : null}</div>
+                        <div className="text-xs font-bold text-slate-900 leading-snug">{ch.label}{ch.detail ? <span className="block truncate font-normal text-slate-500">{ch.detail}</span> : null}</div>
                       </div>
                     );
                   })()}
