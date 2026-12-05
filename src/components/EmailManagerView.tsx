@@ -74,7 +74,7 @@ interface Props {
 }
 
 export const EmailManagerView: React.FC<Props> = ({ leads, onUpdateLead, onShowToast }) => {
-  const [stage, setStage] = useState<MailStage>('lead');
+  const [stage, setStage] = useState<MailStage>('all');
   const [tagF, setTagF] = useState('');
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [tplIdx, setTplIdx] = useState(0);

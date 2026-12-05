@@ -226,7 +226,7 @@ export const CrmPipelineView: React.FC<Props> = ({
 👤 NOM : ${lead.name.toUpperCase()}
 📞 TÉL : ${lead.phone}
 ✉️ EMAIL : ${lead.email}
-📍 ADRESSE : ${lead.address || lead.city}
+📍 ADRESSE : ${[lead.address, [lead.postalCode, lead.city].filter(Boolean).join(" ")].filter((x, i, a) => x && !(i === 1 && a[0] && lead.city && a[0].toLowerCase().includes(lead.city.toLowerCase()))).join(", ") || lead.city}
 🏡 BIEN : ${lead.propertyType} • ${lead.surface} m² à ${lead.city}
 💰 ESTIMATION : ${lead.estimatedValue.toLocaleString('fr-FR')} €
 📜 MANDAT : ${mandateStr}
@@ -1088,7 +1088,32 @@ export const CrmPipelineView: React.FC<Props> = ({
                 </div>
 
                 {/* 4 Direct Copy Buttons: Name, Phone, Email, Address */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 pt-1">
+                  {/* Adresse + ville : grand encadré, lisible d'un coup d'œil */}
+                  {(() => {
+                    const l = selectedLeadDrawer;
+                    const street = (l.address || '').trim();
+                    const cityTxt = cityLabel(l);
+                    const line2 = [l.postalCode, l.city].filter(Boolean).join(' ');
+                    const hasCity = street && l.city && street.toLowerCase().includes(l.city.toLowerCase());
+                    const full = hasCity ? street : [street, line2].filter(Boolean).join(', ') || cityTxt;
+                    return (
+                      <div className="col-span-2 sm:col-span-3 rounded-2xl border-[3px] border-[#0B0F1F] bg-[#FFF3C4] p-4" id="lead-address">
+                        <span className="text-[11px] font-black uppercase tracking-wide text-stone-700">📍 Adresse du bien</span>
+                        <p className="mt-1 text-2xl sm:text-3xl font-black uppercase leading-tight text-[#0B0F1F]">{cityTxt || 'Ville non renseignée'}{l.postalCode ? <span className="ml-2 text-lg font-extrabold text-stone-600">{l.postalCode}</span> : null}</p>
+                        <p className="mt-1 text-base sm:text-lg font-bold text-stone-900 break-words">{street || 'Adresse non renseignée'}</p>
+                        <button
+                          type="button"
+                          onClick={() => handleCopyValue('address', full)}
+                          className={`mt-3 inline-flex items-center gap-2 rounded-xl border-2 px-4 py-2 text-sm font-extrabold transition-all ${copiedField === 'address' ? 'border-emerald-700 bg-emerald-600 text-white' : 'border-[#0B0F1F] bg-white text-[#0B0F1F] hover:bg-stone-50'}`}
+                        >
+                          {copiedField === 'address' ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                          {copiedField === 'address' ? 'Copié !' : "Copier l'adresse complète"}
+                        </button>
+                      </div>
+                    );
+                  })()}
+
                   {/* Copy Name */}
                   <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-200 flex flex-col justify-between">
                     <span className="text-[10px] text-slate-500 font-bold uppercase">Nom / Vendeur</span>
@@ -1159,26 +1184,8 @@ export const CrmPipelineView: React.FC<Props> = ({
                     </div>
                   </div>
 
-                  {/* Copy Address */}
-                  <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-200 flex flex-col justify-between">
-                    <span className="text-[10px] text-slate-500 font-bold uppercase">Adresse Complète</span>
-                    <div className="text-xs font-bold text-slate-900 truncate my-1" title={selectedLeadDrawer.address || selectedLeadDrawer.city}>
-                      {selectedLeadDrawer.address || selectedLeadDrawer.city}
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => handleCopyValue('address', selectedLeadDrawer.address || selectedLeadDrawer.city)}
-                      className={`w-full py-1 px-2 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 transition-all ${
-                        copiedField === 'address' ? 'bg-emerald-600 text-white' : 'bg-white hover:bg-slate-100 text-slate-700 border border-slate-200'
-                      }`}
-                    >
-                      {copiedField === 'address' ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-                      <span>{copiedField === 'address' ? 'Copié !' : 'Copier Adresse'}</span>
-                    </button>
-                  </div>
-
                   {/* Date et heure de réception du lead */}
-                  <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-200 flex flex-col justify-between sm:col-span-2" id="lead-received">
+                  <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-200 flex flex-col justify-between sm:col-span-1" id="lead-received">
                     <span className="text-[10px] text-slate-500 font-bold uppercase">Lead reçu le</span>
                     <div className="text-xs font-bold text-slate-900 my-1">{selectedLeadDrawer.createdAtIso ? frDateTime(selectedLeadDrawer.createdAtIso) : selectedLeadDrawer.createdAt}</div>
                     {selectedLeadDrawer.createdAtIso && <div className="text-[11px] text-slate-600">{selectedLeadDrawer.createdAt}</div>}
