@@ -17,10 +17,10 @@ export const LeadCallFollowup: React.FC<{ lead: Lead; onUpdate: (l: Lead) => voi
   const log = lead.callLog || [];
   const state = callbackState(lead);
 
-  const save = () => {
+  const save = (thenAgenda = false) => {
     const entry: CallLogEntry = { id: `call-${Date.now()}`, at: new Date().toISOString(), outcome, ...(note.trim() ? { note: note.trim() } : {}) };
     const label = `Appel : ${outcomeLabel(outcome)}${note.trim() ? ` — ${note.trim()}` : ''}`;
-    onUpdate({
+    const updated: Lead = {
       ...lead,
       callLog: [entry, ...log],
       // Le rappel choisi remplace l'ancien ; sans date, on efface le rappel précédent (déjà traité)
@@ -28,10 +28,13 @@ export const LeadCallFollowup: React.FC<{ lead: Lead; onUpdate: (l: Lead) => voi
       callbackTime: next ? nextTime || '' : '',
       lastAction: { type: 'call', label, date: "À l'instant" },
       activities: [{ id: `act-${Date.now()}`, type: 'call', label, date: "À l'instant" }, ...(lead.activities || [])],
-    });
+    };
+    onUpdate(updated);
     setNote('');
     setNext('');
     setNextTime('');
+    // L'appel est enregistré dans la fiche, puis l'agenda de l'appareil s'ouvre (court délai pour laisser partir l'enregistrement)
+    if (thenAgenda && updated.callbackDate) setTimeout(() => openInDeviceCalendar(updated, dossierUrl), 400);
   };
 
   const removeEntry = (id: string) => {
@@ -93,9 +96,10 @@ export const LeadCallFollowup: React.FC<{ lead: Lead; onUpdate: (l: Lead) => voi
           {next && <button type="button" onClick={() => setNext('')} className="text-xs underline text-stone-500">sans rappel</button>}
           {next && <AgendaButtons target={{ ...lead, callbackDate: next, callbackTime: nextTime, callLog: note.trim() ? [{ id: 'draft', at: new Date().toISOString(), outcome, note: note.trim() }, ...log] : log }} />}
         </div>
-        <button type="button" id="btn-save-call" onClick={save} className="inline-flex items-center gap-2 rounded-xl border-[3px] border-[#0B0F1F] bg-[#FFD60A] px-4 py-2 text-sm font-black text-[#0B0F1F] shadow-[3px_3px_0_#0B0F1F]">
-          <Phone className="w-4 h-4" /> Enregistrer l'appel
+        <button type="button" id="btn-save-call" onClick={() => save(!!next)} className="inline-flex items-center gap-2 rounded-xl border-[3px] border-[#0B0F1F] bg-[#FFD60A] px-4 py-2 text-sm font-black text-[#0B0F1F] shadow-[3px_3px_0_#0B0F1F]">
+          <Phone className="w-4 h-4" /> {next ? "Enregistrer et ajouter à l'agenda" : "Enregistrer l'appel"}
         </button>
+        {next && <button type="button" onClick={() => save(false)} className="ml-3 text-xs font-semibold text-stone-600 underline">Enregistrer sans l'agenda</button>}
       </div>
 
       {log.length === 0 ? (
