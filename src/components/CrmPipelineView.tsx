@@ -255,10 +255,10 @@ export const CrmPipelineView: React.FC<Props> = ({
     const matchesStatus = statusFilter === 'ALL' || l.status === statusFilter;
 
     if (mandateFilter === 'archive' && archiveTagF && !tagsOf(l).some((t) => sameTag(t, archiveTagF))) return false;
-    const matchesMandate = mandateFilter === 'archive' ? Boolean(l.archive) : !l.archive && (mandateFilter === 'ALL' || mandateFilter === stageOf(l));
+    const matchesMandate = mandateFilter === 'archive' ? Boolean(l.archive) : (mandateFilter === 'ALL' || (!l.archive && mandateFilter === stageOf(l)));
 
     return matchesSearch && matchesStatus && matchesMandate;
-  });
+  }).sort((a, b) => Number(Boolean(a.archive)) - Number(Boolean(b.archive))); // dans « Tous », les archivés viennent après les dossiers en cours
 
   const totalValue = leads.reduce((acc, l) => acc + l.estimatedValue, 0);
   const hotLeadsCount = leads.filter((l) => l.status === 'HOT').length;
@@ -737,7 +737,7 @@ export const CrmPipelineView: React.FC<Props> = ({
 
             <div className="flex items-center gap-2 overflow-x-auto scrollbar-none pb-0.5">
               {([
-                ['ALL', 'En cours', activeLeads.length, 'bg-stone-700'],
+                ['ALL', 'Tous', leads.length, 'bg-stone-700'],
                 ['lead', 'Leads', pipeLeads.length, 'bg-sky-500'],
                 ['r1', 'R1', pipeVisits.length, 'bg-amber-500'],
                 ['r2', 'R2', pipeR2.length, 'bg-orange-500'],
@@ -756,7 +756,6 @@ export const CrmPipelineView: React.FC<Props> = ({
                 </button>
               ))}
             </div>
-            <p className="mt-2 px-1 text-xs font-semibold text-stone-500">{leads.length} dossier{leads.length > 1 ? 's' : ''} reçu{leads.length > 1 ? 's' : ''} au total = {activeLeads.length} en cours + {archivedLeads.length} archivé{archivedLeads.length > 1 ? 's' : ''}</p>
             {mandateFilter === 'archive' && archivedLeads.length > 0 && (
               <div className="mt-3 flex flex-wrap items-center gap-2" aria-label="Filtrer les archivés par tag">
                 <span className="text-xs font-semibold text-stone-500">Tag :</span>
