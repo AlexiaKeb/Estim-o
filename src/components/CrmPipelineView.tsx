@@ -898,10 +898,10 @@ export const CrmPipelineView: React.FC<Props> = ({
                         <p className="text-sm text-stone-800">
                           <span className="font-bold">{outcomeLabel(lastCall(lead)!.outcome)}</span> • {frDateTimeShort(lastCall(lead)!.at)}
                           {lastCall(lead)!.note ? <span className="text-stone-600"> — {lastCall(lead)!.note}</span> : null}
-                          {lead.callbackDate ? <span className={`ml-2 rounded-full px-2 py-0.5 text-[11px] font-extrabold ${callbackState(lead) === 'overdue' ? 'bg-red-100 text-red-800' : callbackState(lead) === 'today' ? 'bg-amber-100 text-amber-900' : 'bg-sky-50 text-sky-800'}`}>à rappeler le {frDate(lead.callbackDate)}</span> : null}
+                          {lead.callbackDate ? <span className={`ml-2 rounded-full px-2 py-0.5 text-[11px] font-extrabold ${callbackState(lead) === 'overdue' ? 'bg-red-100 text-red-800' : callbackState(lead) === 'today' ? 'bg-amber-100 text-amber-900' : 'bg-sky-50 text-sky-800'}`}>à rappeler le {frDate(lead.callbackDate)}{lead.callbackTime ? ` à ${lead.callbackTime}` : ''}</span> : null}
                         </p>
                       ) : (
-                        <p className="text-sm text-stone-400">Aucun appel noté{lead.callbackDate ? ` • à rappeler le ${frDate(lead.callbackDate)}` : ''}</p>
+                        <p className="text-sm text-stone-400">Aucun appel noté{lead.callbackDate ? ` • à rappeler le ${frDate(lead.callbackDate)}${lead.callbackTime ? ` à ${lead.callbackTime}` : ''}` : ''}</p>
                       )}
                     </div>
                   </div>

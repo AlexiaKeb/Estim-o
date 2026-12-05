@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Phone, CalendarClock, Check } from 'lucide-react';
 import type { Lead, CallLogEntry } from '../types';
 import { frDate } from '../utils/stage';
+import { googleCalendarUrl, downloadIcs } from '../utils/agendaEvent';
 import { OUTCOMES, outcomeLabel, todayParis, addDays, callbackState } from '../utils/callbacks';
 
 const fmt = (iso: string) => new Date(iso).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' });
@@ -11,6 +12,8 @@ export const LeadCallFollowup: React.FC<{ lead: Lead; onUpdate: (l: Lead) => voi
   const [outcome, setOutcome] = useState<CallLogEntry['outcome']>('repondeur');
   const [note, setNote] = useState('');
   const [next, setNext] = useState<string>('');
+  const [nextTime, setNextTime] = useState<string>('');
+  const dossierUrl = `${typeof window !== 'undefined' ? window.location.origin : ''}/agent`;
   const log = lead.callLog || [];
   const state = callbackState(lead);
 
@@ -22,14 +25,24 @@ export const LeadCallFollowup: React.FC<{ lead: Lead; onUpdate: (l: Lead) => voi
       callLog: [entry, ...log],
       // Le rappel choisi remplace l'ancien ; sans date, on efface le rappel précédent (déjà traité)
       callbackDate: next || '',
+      callbackTime: next ? nextTime || '' : '',
       lastAction: { type: 'call', label, date: "À l'instant" },
       activities: [{ id: `act-${Date.now()}`, type: 'call', label, date: "À l'instant" }, ...(lead.activities || [])],
     });
     setNote('');
     setNext('');
+    setNextTime('');
   };
 
-  const setCallback = (d: string) => onUpdate({ ...lead, callbackDate: d });
+  const setCallback = (d: string) => onUpdate({ ...lead, callbackDate: d, ...(d ? {} : { callbackTime: '' }) });
+  const setCallbackTime = (t: string) => onUpdate({ ...lead, callbackTime: t });
+
+  const AgendaButtons: React.FC<{ target: Lead }> = ({ target }) => (
+    <span className="inline-flex flex-wrap items-center gap-2">
+      <a href={googleCalendarUrl(target, dossierUrl)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#0B0F1F] bg-white px-3 py-1.5 text-xs font-extrabold text-[#0B0F1F] hover:bg-stone-50">📅 Ajouter à mon agenda</a>
+      <button type="button" onClick={() => downloadIcs(target, dossierUrl)} className="text-xs font-semibold text-stone-600 underline">Apple / Outlook (.ics)</button>
+    </span>
+  );
 
   const chip = (active: boolean) => `rounded-full border-2 px-3 py-1.5 text-xs font-bold ${active ? 'border-[#0B0F1F] bg-[#0B0F1F] text-white' : 'border-stone-300 bg-white text-stone-700 hover:border-stone-500'}`;
 
@@ -42,7 +55,7 @@ export const LeadCallFollowup: React.FC<{ lead: Lead; onUpdate: (l: Lead) => voi
         {lead.callbackDate && (
           <span className={`ml-auto inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-extrabold ${state === 'overdue' ? 'bg-red-100 text-red-800 border-2 border-red-600' : state === 'today' ? 'bg-amber-100 text-amber-900 border-2 border-amber-500' : 'bg-sky-50 text-sky-800 border-2 border-sky-300'}`}>
             <CalendarClock className="w-3.5 h-3.5" />
-            {state === 'overdue' ? 'Rappel en retard' : state === 'today' ? "À rappeler aujourd'hui" : 'À rappeler le'} · {frDate(lead.callbackDate)}
+            {state === 'overdue' ? 'Rappel en retard' : state === 'today' ? "À rappeler aujourd'hui" : 'À rappeler le'} · {frDate(lead.callbackDate)}{lead.callbackTime ? ` à ${lead.callbackTime}` : ''}
           </span>
         )}
       </div>
@@ -51,6 +64,8 @@ export const LeadCallFollowup: React.FC<{ lead: Lead; onUpdate: (l: Lead) => voi
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <span className="font-semibold text-stone-700">Prochain rappel :</span>
           <input type="date" value={lead.callbackDate} onChange={(e) => setCallback(e.target.value)} aria-label="Date du prochain rappel" className="rounded-lg border border-stone-300 px-2 py-1 text-sm" />
+          <input type="time" value={lead.callbackTime || ''} onChange={(e) => setCallbackTime(e.target.value)} aria-label="Heure du prochain rappel (facultative)" className="rounded-lg border border-stone-300 px-2 py-1 text-sm" />
+          <AgendaButtons target={lead} />
           <button type="button" onClick={() => setCallback('')} className="inline-flex items-center gap-1 rounded-full bg-stone-100 hover:bg-stone-200 px-3 py-1.5 text-xs font-bold text-stone-700"><Check className="w-3.5 h-3.5" /> Rappel fait / retirer</button>
         </div>
       )}
@@ -69,7 +84,9 @@ export const LeadCallFollowup: React.FC<{ lead: Lead; onUpdate: (l: Lead) => voi
             <button key={l} type="button" onClick={() => setNext(addDays(todayParis(), n))} className={chip(next === addDays(todayParis(), n))}>{l}</button>
           ))}
           <input type="date" value={next} min={todayParis()} onChange={(e) => setNext(e.target.value)} aria-label="Choisir une date de rappel" className="rounded-lg border border-stone-300 px-2 py-1 text-sm" />
+          {next && <input type="time" value={nextTime} onChange={(e) => setNextTime(e.target.value)} aria-label="Heure du rappel (facultative)" className="rounded-lg border border-stone-300 px-2 py-1 text-sm" />}
           {next && <button type="button" onClick={() => setNext('')} className="text-xs underline text-stone-500">sans rappel</button>}
+          {next && <AgendaButtons target={{ ...lead, callbackDate: next, callbackTime: nextTime, callLog: note.trim() ? [{ id: 'draft', at: new Date().toISOString(), outcome, note: note.trim() }, ...log] : log }} />}
         </div>
         <button type="button" id="btn-save-call" onClick={save} className="inline-flex items-center gap-2 rounded-xl border-[3px] border-[#0B0F1F] bg-[#FFD60A] px-4 py-2 text-sm font-black text-[#0B0F1F] shadow-[3px_3px_0_#0B0F1F]">
           <Phone className="w-4 h-4" /> Enregistrer l'appel

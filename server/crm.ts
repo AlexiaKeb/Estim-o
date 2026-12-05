@@ -19,6 +19,7 @@ export const CRM_KEYS = [
   "autoRelances",
   "callLog",
   "callbackDate",
+  "callbackTime",
 ] as const;
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -135,6 +136,7 @@ export function toLead(row: any, conv?: any, rdvs: any[] = []) {
     autoRelances: crm.autoRelances,
     callLog: Array.isArray(crm.callLog) ? crm.callLog : undefined,
     callbackDate: typeof crm.callbackDate === "string" ? crm.callbackDate : undefined,
+    callbackTime: typeof crm.callbackTime === "string" ? crm.callbackTime : undefined,
     bookedViaMail: crm.bookedViaMail && typeof crm.bookedViaMail === "object" ? { at: String(crm.bookedViaMail.at || ""), step: String(crm.bookedViaMail.step || "") } : undefined,
     qualification: crm.qualification,
     scoreReasons: crm.scoreReasons,
