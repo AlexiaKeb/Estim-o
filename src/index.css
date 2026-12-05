@@ -243,10 +243,13 @@ input[type="time"] {
   color: #0b0f1f;
   -webkit-text-fill-color: #0b0f1f;
   background-color: #fff;
-  min-height: 2.25rem;
-  min-width: 7.5rem;
+  max-width: 100%;
+  box-sizing: border-box;
   font-weight: 600;
 }
 input[type="date"]::-webkit-date-and-time-value,
 input[type="time"]::-webkit-date-and-time-value { color: #0b0f1f; text-align: left; min-height: 1.2em; }
 input::placeholder, textarea::placeholder { color: #6b6b6b; opacity: 1; }
+
+/* Jamais de défilement horizontal de la page (les champs date/heure d'iOS peuvent sinon élargir la fiche) */
+html, body { max-width: 100%; overflow-x: clip; }
