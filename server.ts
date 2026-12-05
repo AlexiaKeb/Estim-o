@@ -1035,12 +1035,14 @@ async function startServer() {
 
   // What was actually sent: subject and message with the contact's data filled in
   // Hands an .ics event back inline so iPhone/iPad Safari opens the Calendar "add event" sheet directly
-  app.post("/api/agenda.ics", requireAgent, rateLimit("agenda-ics", 60, 10 * 60 * 1000), (req: Request, res: Response) => {
-    const ics = typeof req.body?.ics === "string" ? req.body.ics.replace(/\r?\n/g, "\r\n") : "";
-    if (!ics.startsWith("BEGIN:VCALENDAR") || ics.length > 20000 || !ics.includes("BEGIN:VEVENT")) return res.status(400).type("text/plain").send("Evenement invalide");
-    const name = String(req.body?.name || "rappel").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "rappel";
+  // GET: iOS re-fetches the file by URL after its "Fichier d'agenda disponible" prompt, so the event travels in the URL
+  // (nothing is stored; it only echoes back the event the page itself built, validated and size-limited).
+  app.get("/api/agenda.ics", rateLimit("agenda-ics", 120, 10 * 60 * 1000), (req: Request, res: Response) => {
+    let ics = "";
+    try { ics = Buffer.from(String(req.query.d || ""), "base64url").toString("utf8").replace(/\r?\n/g, "\r\n"); } catch { /* invalid */ }
+    if (!ics.startsWith("BEGIN:VCALENDAR") || ics.length > 8000 || !ics.includes("BEGIN:VEVENT")) return res.status(400).type("text/plain").send("Evenement invalide");
     res.setHeader("Content-Type", "text/calendar; charset=utf-8");
-    res.setHeader("Content-Disposition", `inline; filename="rappel-${name}.ics"`);
+    res.setHeader("Content-Disposition", 'inline; filename="rappel.ics"');
     res.setHeader("Cache-Control", "no-store");
     res.send(ics);
   });

@@ -87,15 +87,9 @@ export const downloadIcs = (lead: Lead, dossierUrl: string) => {
  * la fenêtre « Ajouter à l'agenda » de l'application Calendrier. Sur ordinateur, le fichier se télécharge.
  */
 export const openInDeviceCalendar = (lead: Lead, dossierUrl: string) => {
-  const form = document.createElement('form');
-  form.method = 'POST';
-  form.action = '/api/agenda.ics';
-  form.target = '_self';
-  form.style.display = 'none';
-  const add = (k: string, v: string) => { const i = document.createElement('input'); i.type = 'hidden'; i.name = k; i.value = v; form.appendChild(i); };
-  add('ics', icsFile(lead, dossierUrl));
-  add('name', lead.name || 'contact');
-  document.body.appendChild(form);
-  form.submit();
-  setTimeout(() => form.remove(), 2000);
+  const bytes = new TextEncoder().encode(icsFile(lead, dossierUrl));
+  let bin = '';
+  bytes.forEach((b) => { bin += String.fromCharCode(b); });
+  const d = btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  window.location.assign(`/api/agenda.ics?d=${d}`);
 };
