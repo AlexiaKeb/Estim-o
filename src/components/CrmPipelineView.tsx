@@ -1088,8 +1088,8 @@ export const CrmPipelineView: React.FC<Props> = ({
                 </div>
 
                 {/* 4 Direct Copy Buttons: Name, Phone, Email, Address */}
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 pt-1">
-                  {/* Adresse + ville : grand encadré, lisible d'un coup d'œil */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
+                  {/* Adresse + ville : même gabarit que les autres cases, sur la moitié de la largeur */}
                   {(() => {
                     const l = selectedLeadDrawer;
                     const street = (l.address || '').trim();
@@ -1098,17 +1098,19 @@ export const CrmPipelineView: React.FC<Props> = ({
                     const hasCity = street && l.city && street.toLowerCase().includes(l.city.toLowerCase());
                     const full = hasCity ? street : [street, line2].filter(Boolean).join(', ') || cityTxt;
                     return (
-                      <div className="col-span-2 sm:col-span-3 rounded-2xl border-[3px] border-[#0B0F1F] bg-[#FFF3C4] p-4" id="lead-address">
-                        <span className="text-[11px] font-black uppercase tracking-wide text-stone-700">📍 Adresse du bien</span>
-                        <p className="mt-1 text-2xl sm:text-3xl font-black uppercase leading-tight text-[#0B0F1F]">{cityTxt || 'Ville non renseignée'}{l.postalCode ? <span className="ml-2 text-lg font-extrabold text-stone-600">{l.postalCode}</span> : null}</p>
-                        <p className="mt-1 text-base sm:text-lg font-bold text-stone-900 break-words">{street || 'Adresse non renseignée'}</p>
+                      <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-200 flex flex-col justify-between col-span-2 sm:order-first" id="lead-address">
+                        <span className="text-[10px] text-slate-500 font-bold uppercase">Adresse du bien</span>
+                        <div className="my-1 text-xs font-bold text-slate-900 break-words">
+                          {street || 'Adresse non renseignée'}
+                          {!hasCity && <div className="uppercase">{[l.postalCode, cityTxt].filter(Boolean).join(' ') || 'Ville non renseignée'}</div>}
+                        </div>
                         <button
                           type="button"
                           onClick={() => handleCopyValue('address', full)}
-                          className={`mt-3 inline-flex items-center gap-2 rounded-xl border-2 px-4 py-2 text-sm font-extrabold transition-all ${copiedField === 'address' ? 'border-emerald-700 bg-emerald-600 text-white' : 'border-[#0B0F1F] bg-white text-[#0B0F1F] hover:bg-stone-50'}`}
+                          className={`w-full py-1 px-2 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 transition-all ${copiedField === 'address' ? 'bg-emerald-600 text-white' : 'bg-white hover:bg-slate-100 text-slate-700 border border-slate-200'}`}
                         >
-                          {copiedField === 'address' ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                          {copiedField === 'address' ? 'Copié !' : "Copier l'adresse complète"}
+                          {copiedField === 'address' ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                          <span>{copiedField === 'address' ? 'Copié !' : "Copier l'adresse complète"}</span>
                         </button>
                       </div>
                     );
