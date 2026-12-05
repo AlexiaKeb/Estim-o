@@ -9,8 +9,8 @@ type Period = 'month' | '3m' | 'year' | 'lastyear';
 const PERIODS: Array<[Period, string]> = [
   ['month', 'Ce mois'],
   ['3m', '3 derniers mois'],
-  ['year', `Année ${new Date().getFullYear()}`],
-  ['lastyear', `Année ${new Date().getFullYear() - 1}`],
+  ['year', 'Année en cours'],
+  ['lastyear', 'Année dernière'],
 ];
 
 const eur = (n: number) => `${Math.round(n).toLocaleString('fr-FR')} €`;
