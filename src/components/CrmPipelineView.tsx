@@ -1089,33 +1089,6 @@ export const CrmPipelineView: React.FC<Props> = ({
 
                 {/* 4 Direct Copy Buttons: Name, Phone, Email, Address */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
-                  {/* Adresse + ville : même gabarit que les autres cases, sur la moitié de la largeur */}
-                  {(() => {
-                    const l = selectedLeadDrawer;
-                    const street = (l.address || '').trim();
-                    const cityTxt = cityLabel(l);
-                    const line2 = [l.postalCode, l.city].filter(Boolean).join(' ');
-                    const hasCity = street && l.city && street.toLowerCase().includes(l.city.toLowerCase());
-                    const full = hasCity ? street : [street, line2].filter(Boolean).join(', ') || cityTxt;
-                    return (
-                      <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-200 flex flex-col justify-between col-span-2 sm:order-first" id="lead-address">
-                        <span className="text-[10px] text-slate-500 font-bold uppercase">Adresse du bien</span>
-                        <div className="my-1 text-xs font-bold text-slate-900 break-words">
-                          {street || 'Adresse non renseignée'}
-                          {!hasCity && <div className="uppercase">{[l.postalCode, cityTxt].filter(Boolean).join(' ') || 'Ville non renseignée'}</div>}
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => handleCopyValue('address', full)}
-                          className={`w-full py-1 px-2 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 transition-all ${copiedField === 'address' ? 'bg-emerald-600 text-white' : 'bg-white hover:bg-slate-100 text-slate-700 border border-slate-200'}`}
-                        >
-                          {copiedField === 'address' ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-                          <span>{copiedField === 'address' ? 'Copié !' : "Copier l'adresse complète"}</span>
-                        </button>
-                      </div>
-                    );
-                  })()}
-
                   {/* Copy Name */}
                   <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-200 flex flex-col justify-between">
                     <span className="text-[10px] text-slate-500 font-bold uppercase">Nom / Vendeur</span>
@@ -1157,6 +1130,33 @@ export const CrmPipelineView: React.FC<Props> = ({
                       </a>
                     </div>
                   </div>
+
+                  {/* Adresse + ville : même gabarit que les autres cases, sur la moitié de la largeur */}
+                  {(() => {
+                    const l = selectedLeadDrawer;
+                    const street = (l.address || '').trim();
+                    const cityTxt = cityLabel(l);
+                    const line2 = [l.postalCode, l.city].filter(Boolean).join(' ');
+                    const hasCity = street && l.city && street.toLowerCase().includes(l.city.toLowerCase());
+                    const full = hasCity ? street : [street, line2].filter(Boolean).join(', ') || cityTxt;
+                    return (
+                      <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-200 flex flex-col justify-between col-span-2" id="lead-address">
+                        <span className="text-[10px] text-slate-500 font-bold uppercase">Adresse du bien</span>
+                        <div className="my-1 text-xs font-bold text-slate-900 break-words">
+                          {street || 'Adresse non renseignée'}
+                          {!hasCity && <div className="uppercase">{[l.postalCode, cityTxt].filter(Boolean).join(' ') || 'Ville non renseignée'}</div>}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleCopyValue('address', full)}
+                          className={`w-full py-1 px-2 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 transition-all ${copiedField === 'address' ? 'bg-emerald-600 text-white' : 'bg-white hover:bg-slate-100 text-slate-700 border border-slate-200'}`}
+                        >
+                          {copiedField === 'address' ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                          <span>{copiedField === 'address' ? 'Copié !' : "Copier l'adresse complète"}</span>
+                        </button>
+                      </div>
+                    );
+                  })()}
 
                   {/* Copy Email + Direct Mail */}
                   <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-200 flex flex-col justify-between">
