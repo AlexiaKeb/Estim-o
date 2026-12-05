@@ -601,11 +601,11 @@ export default function App() {
         <header className="sticky top-0 z-40 bg-[#FFF7E6] text-[#0B0F1F] border-b-[3px] border-[#0B0F1F]">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
             {/* Agent Logo & Security Indicator */}
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 min-w-0 shrink">
               <button
                 type="button"
                 onClick={() => handleNavigate('pipeline')}
-                className="flex items-center gap-2.5 text-left focus:outline-none group"
+                className="flex items-center gap-2.5 text-left focus:outline-none group whitespace-nowrap"
               >
                 <div className="w-9 h-9 rounded-xl bg-[#2B4BFF] border-[3px] border-[#0B0F1F] text-white flex items-center justify-center font-bold text-sm group-hover:bg-[#0B0F1F] transition-all">
                   <Building2 className="w-4.5 h-4.5" />
@@ -623,7 +623,7 @@ export default function App() {
             </div>
 
             {/* Desktop Agent Nav Items */}
-            <nav className="hidden lg:flex items-center gap-1 bg-white p-1 rounded-xl border-[3px] border-[#0B0F1F] whitespace-nowrap">
+            <nav className="hidden xl:flex items-center gap-1 bg-white p-1 rounded-xl border-[3px] border-[#0B0F1F] whitespace-nowrap">
               <button
                 type="button"
                 id="agent-nav-pipeline"
@@ -698,26 +698,26 @@ export default function App() {
             </nav>
 
             {/* Right Action Controls for Agent */}
-            <div className="hidden sm:flex items-center gap-2">
+            <div className="hidden sm:flex items-center gap-2 shrink-0 whitespace-nowrap">
               <button
                 type="button"
                 id="btn-agent-privacy-shield"
                 onClick={() => setIsPrivacyModalOpen(true)}
                 className="py-1.5 px-3 rounded-lg border-[3px] border-[#0B0F1F] bg-white hover:bg-[#FFF7E6] text-[#0B0F1F] text-xs font-bold shadow-[3px_3px_0_#0B0F1F] transition-all flex items-center gap-1.5"
-                title="Gérer la confidentialité et l'identité affichée aux clients"
+                title="Gérer la confidentialité et l'identité affichée aux clients" aria-label="Confidentialité"
               >
                 <ShieldCheck className="w-3.5 h-3.5 text-[#2B4BFF]" />
-                <span>Confidentialité</span>
+                <span className="hidden lg:inline">Confidentialité</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => window.open('/', '_blank', 'noopener')}
                 className="py-1.5 px-3 rounded-lg border-[3px] border-[#0B0F1F] bg-white hover:bg-[#FFF7E6] text-[#0B0F1F] text-xs font-bold shadow-[3px_3px_0_#0B0F1F] transition-all flex items-center gap-1.5"
-                title="Ouvre le site tel que le voient vos clients, dans un nouvel onglet"
+                title="Ouvre le site tel que le voient vos clients, dans un nouvel onglet" aria-label="Voir le site client"
               >
                 <Eye className="w-3.5 h-3.5 text-[#2B4BFF]" />
-                <span>Voir le site client</span>
+                <span className="hidden lg:inline">Voir le site client</span>
               </button>
 
               <button
@@ -732,7 +732,7 @@ export default function App() {
             </div>
 
             {/* Mobile Agent Menu Button */}
-            <div className="flex lg:hidden">
+            <div className="flex xl:hidden shrink-0">
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -745,7 +745,7 @@ export default function App() {
 
           {/* Mobile Dropdown for Agent */}
           {mobileMenuOpen && (
-            <div className="lg:hidden bg-[#FFF7E6] border-b-[3px] border-[#0B0F1F] px-4 py-3 space-y-1">
+            <div className="xl:hidden bg-[#FFF7E6] border-b-[3px] border-[#0B0F1F] px-4 py-3 space-y-1">
               {[
                 { key: 'pipeline', label: `Leads (${leads.length})` },
                 { key: 'nurture', label: 'Email' },
