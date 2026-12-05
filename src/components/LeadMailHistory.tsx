@@ -130,7 +130,7 @@ export const LeadMailHistory: React.FC<{ leadId: string; lead?: Pick<Lead, 'emai
       {rows === null ? (
         <Loader2 className="w-4 h-4 animate-spin" />
       ) : total === 0 ? (
-        <p className="text-sm text-stone-400">Aucun e-mail envoyé à ce contact pour l'instant.</p>
+        <p className="text-sm text-stone-500">Aucun e-mail envoyé à ce contact pour l'instant.</p>
       ) : (
         <div className="space-y-3">
           {calConfirm && (

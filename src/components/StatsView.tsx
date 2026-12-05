@@ -48,7 +48,7 @@ const Step: React.FC<{ icon: React.ReactNode; label: string; value: number; sub:
 
 const Rate: React.FC<{ value: string; label: string }> = ({ value, label }) => (
   <div className="flex flex-col items-center justify-center px-1 text-center shrink-0">
-    <ArrowRight className="w-4 h-4 text-stone-400 hidden md:block" />
+    <ArrowRight className="w-4 h-4 text-stone-500 hidden md:block" />
     <span className="text-sm font-extrabold text-[#0B0F1F]">{value}</span>
     <span className="text-[10px] text-stone-500 leading-tight">{label}</span>
   </div>
@@ -185,7 +185,7 @@ export const StatsView: React.FC<{ leads: Lead[] }> = ({ leads }) => {
                 </div>
               </div>
               <div className="text-right">
-                {f.rate ? <><span className="text-sm font-extrabold text-stone-900">{f.rate}</span><span className="block text-[10px] text-stone-500 leading-tight">{f.rateLabel}</span></> : <span className="text-[11px] text-stone-400">départ</span>}
+                {f.rate ? <><span className="text-sm font-extrabold text-stone-900">{f.rate}</span><span className="block text-[10px] text-stone-500 leading-tight">{f.rateLabel}</span></> : <span className="text-[11px] text-stone-500">départ</span>}
               </div>
             </div>
           ))}
@@ -240,7 +240,7 @@ export const StatsView: React.FC<{ leads: Lead[] }> = ({ leads }) => {
                           onKeyDown={(e) => { if (e.key === 'Enter' && changed) void saveSpendFor(k, Number(val.replace(',', '.')) || 0); }}
                           className="w-36 rounded-lg border border-stone-300 py-1.5 pl-2.5 pr-7 text-sm"
                         />
-                        <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-stone-400">€</span>
+                        <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-stone-500">€</span>
                       </div>
                       {changed && <button type="button" onClick={() => saveSpendFor(k, Number(val.replace(',', '.')) || 0)} disabled={saving} className="rounded-lg bg-stone-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-stone-800 disabled:opacity-60">Enregistrer</button>}
                       {changed && <button type="button" onClick={() => setEdits((ed) => { const n = { ...ed }; delete n[k]; return n; })} className="text-xs text-stone-500 underline">Annuler</button>}
@@ -248,7 +248,7 @@ export const StatsView: React.FC<{ leads: Lead[] }> = ({ leads }) => {
                     </li>
                   );
                 })}
-                {Object.keys(spend).length === 0 && <li className="py-2 text-sm text-stone-400">Aucun budget saisi pour le moment.</li>}
+                {Object.keys(spend).length === 0 && <li className="py-2 text-sm text-stone-500">Aucun budget saisi pour le moment.</li>}
               </ul>
               <div className="mt-3 flex flex-wrap items-end gap-3 rounded-xl bg-stone-50 p-3">
                 <div>

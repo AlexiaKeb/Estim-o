@@ -235,3 +235,18 @@ html, body { overflow-x: clip; }
 .rich-email ol { margin: 0 0 .8em; padding-left: 1.4em; list-style: decimal; }
 .rich-email li { margin: 0 0 .3em; }
 .rich-email a { color: #2B4BFF; text-decoration: underline; }
+
+/* Contraste : champs date/heure lisibles partout (iOS rend sinon le texte très clair sur fond clair) */
+input[type="date"],
+input[type="time"] {
+  color-scheme: light;
+  color: #0b0f1f;
+  -webkit-text-fill-color: #0b0f1f;
+  background-color: #fff;
+  min-height: 2.25rem;
+  min-width: 7.5rem;
+  font-weight: 600;
+}
+input[type="date"]::-webkit-date-and-time-value,
+input[type="time"]::-webkit-date-and-time-value { color: #0b0f1f; text-align: left; min-height: 1.2em; }
+input::placeholder, textarea::placeholder { color: #6b6b6b; opacity: 1; }

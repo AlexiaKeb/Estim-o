@@ -91,7 +91,9 @@ export const LeadCallFollowup: React.FC<{ lead: Lead; onUpdate: (l: Lead) => voi
           {([['Demain', 1], ['Dans 2 jours', 2], ['Dans 1 semaine', 7]] as const).map(([l, n]) => (
             <button key={l} type="button" onClick={() => setNext(addDays(todayParis(), n))} className={chip(next === addDays(todayParis(), n))}>{l}</button>
           ))}
+          <span className="text-xs font-bold text-stone-700">ou le :</span>
           <input type="date" value={next} min={todayParis()} onChange={(e) => setNext(e.target.value)} aria-label="Choisir une date de rappel" className="rounded-lg border border-stone-300 px-2 py-1 text-sm" />
+          {next && <span className="text-xs font-bold text-stone-700">à :</span>}
           {next && <input type="time" value={nextTime} onChange={(e) => setNextTime(e.target.value)} aria-label="Heure du rappel (facultative)" className="rounded-lg border border-stone-300 px-2 py-1 text-sm" />}
           {next && <button type="button" onClick={() => setNext('')} className="text-xs underline text-stone-500">sans rappel</button>}
         </div>
@@ -102,7 +104,7 @@ export const LeadCallFollowup: React.FC<{ lead: Lead; onUpdate: (l: Lead) => voi
       </div>
 
       {log.length === 0 ? (
-        <p className="text-sm text-stone-400">Aucun appel noté pour l'instant.</p>
+        <p className="text-sm text-stone-500">Aucun appel noté pour l'instant.</p>
       ) : (
         <ul className="divide-y divide-stone-100">
           {log.map((c) => (

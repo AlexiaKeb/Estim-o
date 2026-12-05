@@ -70,7 +70,7 @@ const SaleBox: React.FC<{ lead: Lead; onSave: (soldDate: string, saleFee: number
           <div className={card}>
             <span className={lab}>Commission agence</span>
             <div className="text-sm font-extrabold text-stone-900 mt-1">{fee.toLocaleString('fr-FR')} €</div>
-            {price && fee ? <div className="text-[10px] text-stone-400 mt-0.5">{((fee / price) * 100).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} % du prix</div> : null}
+            {price && fee ? <div className="text-[10px] text-stone-500 mt-0.5">{((fee / price) * 100).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} % du prix</div> : null}
           </div>
           <div className="p-3 rounded-xl border border-amber-200 bg-amber-50/80"><span className="text-[10px] text-amber-800 font-bold uppercase">Commission nette</span><div className="text-sm font-black text-amber-950 mt-1">{m.saleNetFee ? `${m.saleNetFee.toLocaleString('fr-FR')} €` : '—'}</div></div>
         </div>
@@ -89,7 +89,7 @@ const SaleBox: React.FC<{ lead: Lead; onSave: (soldDate: string, saleFee: number
         <label htmlFor="sale-net-fee" className="block text-[10px] font-bold uppercase text-stone-500 mb-1">Commission nette (€) • ce que vous touchez, à saisir à la main</label>
         <div className="relative max-w-xs">
           <input id="sale-net-fee" inputMode="decimal" value={netFee} onChange={(e) => setNetFee(e.target.value)} placeholder="Ce que vous touchez réellement" className="w-full rounded-xl border border-stone-300 bg-white px-4 py-2.5 pr-9 text-base font-bold" />
-          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 font-semibold">€</span>
+          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-500 font-semibold">€</span>
         </div>
       </div>
       <button
@@ -630,7 +630,7 @@ export const CrmPipelineView: React.FC<Props> = ({
                 </span>
               </button>
               <div className={`p-2.5 ${openCol === title ? 'grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3' : 'space-y-2 max-h-72 overflow-y-auto'}`}>
-                {list.length === 0 && <p className="text-xs text-stone-400 text-center py-6">Aucun dossier</p>}
+                {list.length === 0 && <p className="text-xs text-stone-500 text-center py-6">Aucun dossier</p>}
                 {list.map((l) => (
                   <button key={l.id} type="button" onClick={() => setSelectedLeadDrawer(l)} className="w-full text-left rounded-xl bg-white border border-stone-200 hover:border-stone-400 hover:shadow-md p-3 shadow-2xs transition-all">
                     <div className="flex items-center gap-2.5">
@@ -708,7 +708,7 @@ export const CrmPipelineView: React.FC<Props> = ({
           <div className="rounded-3xl bg-white border border-stone-200 shadow-sm p-4 sm:p-5 space-y-4">
             <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
               <div className="relative w-full md:w-96">
-                <Search className="w-4 h-4 text-stone-400 absolute left-4 top-1/2 -translate-y-1/2" />
+                <Search className="w-4 h-4 text-stone-500 absolute left-4 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   id="input-crm-search"
@@ -813,7 +813,7 @@ export const CrmPipelineView: React.FC<Props> = ({
               );
             })()}
             {filteredLeads.length === 0 && (
-              <p className="rounded-3xl border border-dashed border-stone-300 bg-white p-10 text-center text-sm text-stone-400">Aucun dossier ne correspond à ces filtres.</p>
+              <p className="rounded-3xl border border-dashed border-stone-300 bg-white p-10 text-center text-sm text-stone-500">Aucun dossier ne correspond à ces filtres.</p>
             )}
             {filteredLeads.map((lead) => {
               const stg = stageOf(lead);
@@ -861,39 +861,39 @@ export const CrmPipelineView: React.FC<Props> = ({
 
                   <div className="grid grid-cols-2 sm:grid-cols-5 gap-x-6 gap-y-2 flex-1 text-sm">
                     <div>
-                      <p className="text-[10px] font-bold uppercase text-stone-400">Bien</p>
+                      <p className="text-[10px] font-bold uppercase text-stone-500">Bien</p>
                       <p className="font-semibold text-stone-800">{lead.propertyType} {lead.surface} m²</p>
                       <p className="text-xs text-stone-500">📍 {cityLabel(lead)}</p>
                     </div>
                     <div>
-                      <p className="text-[10px] font-bold uppercase text-stone-400">Étape</p>
+                      <p className="text-[10px] font-bold uppercase text-stone-500">Étape</p>
                       <span className={`mt-0.5 inline-block rounded-full ${stGrad} px-3 py-1 text-xs font-extrabold text-white`}>{stLabel}</span>
                     </div>
                     <div>
-                      <p className="text-[10px] font-bold uppercase text-stone-400">Rendez-vous</p>
+                      <p className="text-[10px] font-bold uppercase text-stone-500">Rendez-vous</p>
                       {rdv ? (
                         <p className="font-semibold text-stone-800">{rdv.l} • {frDate(rdv.d)}{rdv.t ? <span className="block text-xs font-normal text-stone-500">à {rdv.t}</span> : null}</p>
                       ) : (
-                        <p className="text-stone-400">Non fixé</p>
+                        <p className="text-stone-500">Non fixé</p>
                       )}
                     </div>
                     <div>
-                      <p className="text-[10px] font-bold uppercase text-stone-400">Projet</p>
+                      <p className="text-[10px] font-bold uppercase text-stone-500">Projet</p>
                       <p className="font-semibold text-stone-800">{lead.motive}</p>
                       <p className="text-xs text-stone-500">{lead.timeframe}</p>
                     </div>
                     <div>
-                      <p className="text-[10px] font-bold uppercase text-stone-400">Reçu le</p>
+                      <p className="text-[10px] font-bold uppercase text-stone-500">Reçu le</p>
                       <p className="font-semibold text-stone-800">{lead.createdAtIso ? frDateTimeShort(lead.createdAtIso) : lead.createdAt}</p>
                     </div>
                     {lead.archive && (
                       <div className="col-span-2 sm:col-span-5">
-                        <p className="text-[10px] font-bold uppercase text-stone-400">Archivé le {frDate(lead.archive.date)}</p>
-                        <p className="mt-0.5 flex flex-wrap gap-1.5">{tagsOf(lead).length ? tagsOf(lead).map((t) => <span key={t} className="rounded-full border border-stone-400 bg-stone-100 px-2 py-0.5 text-[11px] font-bold text-stone-800">{t}</span>) : <span className="text-xs text-stone-400">Sans tag</span>}</p>
+                        <p className="text-[10px] font-bold uppercase text-stone-500">Archivé le {frDate(lead.archive.date)}</p>
+                        <p className="mt-0.5 flex flex-wrap gap-1.5">{tagsOf(lead).length ? tagsOf(lead).map((t) => <span key={t} className="rounded-full border border-stone-400 bg-stone-100 px-2 py-0.5 text-[11px] font-bold text-stone-800">{t}</span>) : <span className="text-xs text-stone-500">Sans tag</span>}</p>
                       </div>
                     )}
                     <div className="col-span-2 sm:col-span-5">
-                      <p className="text-[10px] font-bold uppercase text-stone-400">Dernier appel</p>
+                      <p className="text-[10px] font-bold uppercase text-stone-500">Dernier appel</p>
                       {lastCall(lead) ? (
                         <p className="text-sm text-stone-800">
                           <span className="font-bold">{outcomeLabel(lastCall(lead)!.outcome)}</span> • {frDateTimeShort(lastCall(lead)!.at)}
@@ -901,7 +901,7 @@ export const CrmPipelineView: React.FC<Props> = ({
                           {lead.callbackDate ? <span className={`ml-2 rounded-full px-2 py-0.5 text-[11px] font-extrabold ${callbackState(lead) === 'overdue' ? 'bg-red-100 text-red-800' : callbackState(lead) === 'today' ? 'bg-amber-100 text-amber-900' : 'bg-sky-50 text-sky-800'}`}>à rappeler le {frDate(lead.callbackDate)}{lead.callbackTime ? ` à ${lead.callbackTime}` : ''}</span> : null}
                         </p>
                       ) : (
-                        <p className="text-sm text-stone-400">Aucun appel noté{lead.callbackDate ? ` • à rappeler le ${frDate(lead.callbackDate)}${lead.callbackTime ? ` à ${lead.callbackTime}` : ''}` : ''}</p>
+                        <p className="text-sm text-stone-500">Aucun appel noté{lead.callbackDate ? ` • à rappeler le ${frDate(lead.callbackDate)}${lead.callbackTime ? ` à ${lead.callbackTime}` : ''}` : ''}</p>
                       )}
                     </div>
                   </div>

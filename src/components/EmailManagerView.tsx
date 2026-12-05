@@ -447,7 +447,7 @@ export const EmailManagerView: React.FC<Props> = ({ leads, onUpdateLead, onShowT
         <p className="font-semibold text-stone-900 truncate">{showName && <span className="uppercase mr-1.5">{l.leadName}</span>}<span title={KIND_UI[kindOf(l)].hint} className={`inline-flex items-center rounded-md border-2 px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wide ${KIND_UI[kindOf(l)].cls}`}>{KIND_UI[kindOf(l)].label}</span>{l.status === 'envoye' && <span className="ml-1 rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800">✓ envoyé</span>}{l.status === 'envoye' && deliveryIcon(l.id)}{l.status === 'erreur' && <span className="ml-1 rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-bold text-rose-700">✗ échec</span>}{l.status === 'annule' && <span className="ml-1 rounded bg-stone-100 px-1.5 py-0.5 text-[10px] font-bold text-stone-600">non envoyé · annulé</span>}{l.status === 'envoye' && stat.total.get(l.leadId) ? <span className="ml-1 text-[10px] font-semibold text-stone-500">· {stat.rank.get(l.id)}ᵉ mail sur {stat.total.get(l.leadId)} reçu{(stat.total.get(l.leadId) || 0) > 1 ? 's' : ''} par ce contact</span> : null}</p>
         <p className="text-xs text-stone-500 truncate">{l.subject || 'Sans objet'} • {new Date(l.sentAt).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })} • <span className="font-bold text-sky-700">{isOpen ? 'Masquer' : 'Voir le message'}</span></p>
       </button>
-      <button type="button" onClick={() => void deleteSent([l.id])} disabled={sBusy} aria-label={`Supprimer le message à ${l.leadName}`} title="Supprimer ce message de la liste" className="shrink-0 rounded-full p-1.5 text-stone-400 hover:text-rose-600"><Trash2 className="w-4 h-4" /></button>
+      <button type="button" onClick={() => void deleteSent([l.id])} disabled={sBusy} aria-label={`Supprimer le message à ${l.leadName}`} title="Supprimer ce message de la liste" className="shrink-0 rounded-full p-1.5 text-stone-500 hover:text-rose-600"><Trash2 className="w-4 h-4" /></button>
       </div>
       {isOpen && (
         <div className="mt-2 rounded-xl border-[3px] border-[#0B0F1F] bg-[#FFF7E6] p-3 text-sm">
@@ -604,7 +604,7 @@ export const EmailManagerView: React.FC<Props> = ({ leads, onUpdateLead, onShowT
           <section className="bg-white rounded-2xl border border-stone-200 p-4">
             <h2 className="text-base font-bold text-stone-900">À venir</h2>
             <p className="text-xs text-stone-500 mb-3">Messages programmés, y compris les séquences. Vous pouvez en annuler un.</p>
-            {upcoming === null ? <Loader2 className="w-4 h-4 animate-spin" /> : upcoming.length === 0 ? <p className="text-sm text-stone-400">Rien de programmé.</p> : (
+            {upcoming === null ? <Loader2 className="w-4 h-4 animate-spin" /> : upcoming.length === 0 ? <p className="text-sm text-stone-500">Rien de programmé.</p> : (
               <ul className="divide-y divide-stone-100 max-h-[32rem] overflow-y-auto">
                 {upcoming.map((u) => (
                   <li key={u.id} className={`py-2 flex items-center gap-2 text-sm ${KIND_UI[kindOf(u)].row}`}>
@@ -659,7 +659,7 @@ export const EmailManagerView: React.FC<Props> = ({ leads, onUpdateLead, onShowT
                 </div>
               </div>
             )}
-            {sentLogs === null ? <Loader2 className="w-4 h-4 animate-spin" /> : sentLogs.length === 0 ? <p className="text-sm text-stone-400">Aucun message envoyé.</p> : shownLogs.length === 0 ? <p className="text-sm text-stone-400">Aucun message ne correspond à ces filtres.</p> : (
+            {sentLogs === null ? <Loader2 className="w-4 h-4 animate-spin" /> : sentLogs.length === 0 ? <p className="text-sm text-stone-500">Aucun message envoyé.</p> : shownLogs.length === 0 ? <p className="text-sm text-stone-500">Aucun message ne correspond à ces filtres.</p> : (
               sView === 'mails' ? (
               <ul className="divide-y divide-stone-100 max-h-[32rem] overflow-y-auto">
                 {shownLogs.map((l) => renderSent(l))}
@@ -713,13 +713,13 @@ export const EmailManagerView: React.FC<Props> = ({ leads, onUpdateLead, onShowT
           ))}
         </div>
         {list.length === 0 ? (
-          <p className="rounded-2xl border border-dashed border-stone-300 p-8 text-center text-sm text-stone-400">Aucun contact à cette étape.</p>
+          <p className="rounded-2xl border border-dashed border-stone-300 p-8 text-center text-sm text-stone-500">Aucun contact à cette étape.</p>
         ) : (
           <>
             <div className="mb-3 flex flex-wrap items-center gap-2">
               <div className="relative min-w-[14rem] flex-1">
                 <input value={q} onChange={(e) => { setQ(e.target.value); setLimit(50); }} placeholder="Rechercher un nom, une ville, un e-mail…" aria-label="Rechercher un contact" className="w-full rounded-full border border-stone-300 bg-stone-50 py-2.5 pl-4 pr-9 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-300" />
-                {q && <button type="button" onClick={() => setQ('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700" aria-label="Effacer la recherche">✕</button>}
+                {q && <button type="button" onClick={() => setQ('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-500 hover:text-stone-700" aria-label="Effacer la recherche">✕</button>}
               </div>
               <select value={cityF} onChange={(e) => { setCityF(e.target.value); setLimit(50); }} aria-label="Filtrer par ville" className="rounded-full border border-stone-300 bg-white px-3 py-2.5 text-sm">
                 <option value="">Toutes les villes</option>
@@ -754,7 +754,7 @@ export const EmailManagerView: React.FC<Props> = ({ leads, onUpdateLead, onShowT
 
             <div className="overflow-hidden rounded-2xl border border-stone-200">
               <ul className="max-h-[22rem] divide-y divide-stone-100 overflow-y-auto">
-                {filtered.length === 0 && <li className="p-6 text-center text-sm text-stone-400">Aucun contact ne correspond à cette recherche.</li>}
+                {filtered.length === 0 && <li className="p-6 text-center text-sm text-stone-500">Aucun contact ne correspond à cette recherche.</li>}
                 {filtered.slice(0, limit).map((l) => {
                   const on = selected.has(l.id);
                   return (
@@ -769,7 +769,7 @@ export const EmailManagerView: React.FC<Props> = ({ leads, onUpdateLead, onShowT
                           {l.archive && tagsOf(l).map((t) => <span key={t} className="rounded-full border border-stone-400 bg-stone-100 px-2 py-0.5 text-[10px] font-bold text-stone-800">{t}</span>)}
                           {sentLogs === null ? null : (() => { const lm = lastMail.get(l.id); return lm ? (
                             <span title={KIND_UI[lm.kind].hint} className="inline-flex items-center gap-1 text-[10px] font-semibold text-stone-600">✉️ Dernier mail :<span className={`rounded-md border-2 px-1.5 py-0.5 font-black uppercase ${KIND_UI[lm.kind].cls}`}>{KIND_UI[lm.kind].label}</span>{agoLabel(lm.t)} · {lm.n} envoyé{lm.n > 1 ? 's' : ''}</span>
-                          ) : <span className="text-[10px] font-semibold text-stone-400">✉️ Aucun mail envoyé</span>; })()}
+                          ) : <span className="text-[10px] font-semibold text-stone-500">✉️ Aucun mail envoyé</span>; })()}
                         </span>
                       </span>
                       <span className="hidden w-52 truncate text-xs text-stone-500 md:block">{sendable(l) ? l.email : <span className="font-semibold text-rose-600">pas d'e-mail valide</span>}</span>
@@ -793,13 +793,13 @@ export const EmailManagerView: React.FC<Props> = ({ leads, onUpdateLead, onShowT
           {visibleTpls(stage).map(({ t, i }) => (
             <span key={t.label} className={`inline-flex items-center rounded-full border pl-3.5 pr-1.5 py-1 text-sm font-semibold transition-all ${!seq && current?.kind === 'builtin' && current.i === i ? 'border-sky-500 bg-sky-50 text-sky-800' : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-50'}`}>
               <button type="button" onClick={() => pickTemplate(i)}>{t.label}</button>
-              <button type="button" onClick={() => void removeBuiltin(i)} aria-label={`Retirer ${t.label}`} title="Retirer ce message de ma liste" className="ml-1 rounded-full p-1 text-stone-400 hover:text-rose-600"><Trash2 className="w-3.5 h-3.5" /></button>
+              <button type="button" onClick={() => void removeBuiltin(i)} aria-label={`Retirer ${t.label}`} title="Retirer ce message de ma liste" className="ml-1 rounded-full p-1 text-stone-500 hover:text-rose-600"><Trash2 className="w-3.5 h-3.5" /></button>
             </span>
           ))}
           {customs.filter((c) => c.stage === stage).map((c) => (
             <span key={c.id} className={`inline-flex items-center rounded-full border pl-3.5 pr-1.5 py-1 text-sm font-semibold ${!seq && current?.kind === 'custom' && current.id === c.id ? 'border-sky-500 bg-sky-50 text-sky-800' : 'border-emerald-200 bg-emerald-50 text-emerald-900'}`}>
               <button type="button" onClick={() => pickCustom(c)}>{c.label}</button>
-              <button type="button" onClick={() => deleteTemplate(c)} aria-label={`Supprimer ${c.label}`} className="ml-1 rounded-full p-1 text-stone-400 hover:text-rose-600"><Trash2 className="w-3.5 h-3.5" /></button>
+              <button type="button" onClick={() => deleteTemplate(c)} aria-label={`Supprimer ${c.label}`} className="ml-1 rounded-full p-1 text-stone-500 hover:text-rose-600"><Trash2 className="w-3.5 h-3.5" /></button>
             </span>
           ))}
           <button type="button" id="btn-new-mail" onClick={newMessage} className="inline-flex items-center gap-1 rounded-full bg-[#0B0F1F] hover:bg-[#2B4BFF] text-white text-sm font-bold px-3.5 py-1.5"><Plus className="w-4 h-4" /> Nouveau</button>
@@ -866,7 +866,7 @@ export const EmailManagerView: React.FC<Props> = ({ leads, onUpdateLead, onShowT
               {isHtmlBody(curBody)
                 ? <div className="rich-email text-sm leading-relaxed text-stone-700" dangerouslySetInnerHTML={{ __html: sanitizeEmailHtml(fill(curBody)) }} />
                 : <p className="whitespace-pre-line text-sm leading-relaxed text-stone-700">{fill(curBody)}</p>}
-              <p className="mt-4 text-[11px] text-stone-400">Votre signature, votre téléphone et le lien de désinscription sont ajoutés automatiquement.</p>
+              <p className="mt-4 text-[11px] text-stone-500">Votre signature, votre téléphone et le lien de désinscription sont ajoutés automatiquement.</p>
             </div>
           </div>
         </div>
