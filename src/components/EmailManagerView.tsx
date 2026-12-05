@@ -10,20 +10,24 @@ import { Lead } from '../types';
 import { AGENT } from '../data/siteContent';
 
 import { stageOf, leadAge, type Stage } from '../utils/stage';
+import { allArchiveTags, tagsOf, sameTag } from '../utils/archiveTags';
+
+type MailStage = Stage | 'archive';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
-const STAGES: Array<{ key: Stage; label: string; badge: string; badgeCls: string }> = [
+const STAGES: Array<{ key: MailStage; label: string; badge: string; badgeCls: string }> = [
   { key: 'lead', label: 'Leads', badge: 'LEAD', badgeCls: 'bg-sky-100 text-sky-800' },
   { key: 'r1', label: 'R1', badge: 'R1', badgeCls: 'bg-amber-100 text-amber-800' },
   { key: 'r2', label: 'R2', badge: 'R2', badgeCls: 'bg-orange-100 text-orange-800' },
   { key: 'mandat', label: 'Mandat', badge: 'MANDAT', badgeCls: 'bg-violet-100 text-violet-800' },
   { key: 'vente', label: 'Vente', badge: 'VENTE', badgeCls: 'bg-emerald-100 text-emerald-800' },
+  { key: 'archive', label: 'Archivés', badge: 'ARCHIVÉ', badgeCls: 'bg-stone-200 text-stone-700' },
 ];
 
 /** Messages prêts à l'emploi par étape. Aucun fait inventé : uniquement les variables du dossier. */
-const TEMPLATES: Record<Stage, Array<{ label: string; subject: string; body: string; step?: string }>> = {
+const TEMPLATES: Record<MailStage, Array<{ label: string; subject: string; body: string; step?: string }>> = {
   lead: [
     { label: 'Votre estimation à {Ville}', subject: 'Votre estimation à {Ville}', body: "Bonjour {Prénom},\n\nMerci d'avoir demandé l'estimation de votre {TypeBien} à {Ville}. La simulation situe sa valeur autour de {PrixEstime}. C'est un repère : seule une visite rapide permet d'ajuster l'évaluation selon l'état réel et la vue.\n\nSi vous le souhaitez, je peux passer voir votre bien. La visite est offerte et sans engagement." },
     { label: 'Ce qui fait varier le prix', subject: 'Ce qui fait varier le prix d\'un bien', body: "Bonjour {Prénom},\n\nLuminosité, étage, état général, travaux, vue : plusieurs éléments font varier le prix d'un {TypeBien} à {Ville}, et ils ne se voient que sur place.\n\nJe peux venir les observer et vous remettre un avis de valeur, sans engagement." },
@@ -47,7 +51,13 @@ const TEMPLATES: Record<Stage, Array<{ label: string; subject: string; body: str
   vente: [
     { label: 'Remerciements', subject: 'Merci pour votre confiance', body: "Bonjour {Prénom},\n\nMerci pour la confiance que vous m'avez accordée pour la vente de votre bien. Je reste à votre disposition pour toute question." },
   ],
+  archive: [],
 };
+// Contacts archivés qui reviennent (appel, autre canal) : un message de reprise, puis les messages de l'étape « Lead »
+TEMPLATES.archive = [
+  { label: 'Suite à notre échange', subject: 'Suite à notre échange', body: "Bonjour {Prénom},\n\nMerci pour notre échange. Comme convenu, je reviens vers vous au sujet de votre {TypeBien} à {Ville}.\n\nSi vous le souhaitez, je vous propose une visite offerte et sans engagement pour affiner l'estimation. Quand seriez-vous disponible ?" },
+  ...TEMPLATES.lead.filter((t) => !t.step),
+];
 
 interface CustomTpl { id: string; stage: Stage; label: string; subject: string; body: string }
 
@@ -60,7 +70,8 @@ interface Props {
 }
 
 export const EmailManagerView: React.FC<Props> = ({ leads, onUpdateLead, onShowToast }) => {
-  const [stage, setStage] = useState<Stage>('lead');
+  const [stage, setStage] = useState<MailStage>('lead');
+  const [tagF, setTagF] = useState('');
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [tplIdx, setTplIdx] = useState(0);
   const [customs, setCustoms] = useState<CustomTpl[]>([]);
@@ -111,8 +122,8 @@ export const EmailManagerView: React.FC<Props> = ({ leads, onUpdateLead, onShowT
   }, []);
 
   const byStage = useMemo(() => {
-    const m: Record<Stage, Lead[]> = { lead: [], r1: [], r2: [], mandat: [], vente: [] };
-    leads.filter((l) => !l.archive).forEach((l) => m[stageOf(l)].push(l));
+    const m: Record<MailStage, Lead[]> = { lead: [], r1: [], r2: [], mandat: [], vente: [], archive: [] };
+    leads.forEach((l) => { if (l.archive) m.archive.push(l); else m[stageOf(l)].push(l); });
     return m;
   }, [leads]);
 
@@ -125,10 +136,11 @@ export const EmailManagerView: React.FC<Props> = ({ leads, onUpdateLead, onShowT
       if (needle && !`${l.name} ${l.city} ${l.email} ${l.phone}`.toLowerCase().includes(needle)) return false;
       if (cityF && l.city !== cityF) return false;
       if (heatF !== 'ALL' && l.status !== heatF) return false;
+      if (stage === 'archive' && tagF && !tagsOf(l).some((t) => sameTag(t, tagF))) return false;
       if (onlyEmail && !(UUID_RE.test(l.id) && EMAIL_RE.test(l.email || ''))) return false;
       return true;
     });
-  }, [list, q, cityF, heatF, onlyEmail]);
+  }, [list, q, cityF, heatF, onlyEmail, tagF, stage]);
   const chosen = list.filter((l) => selected.has(l.id));
   const targets = chosen.filter(sendable);
 
@@ -164,12 +176,13 @@ export const EmailManagerView: React.FC<Props> = ({ leads, onUpdateLead, onShowT
     setWhen('seq');
   };
 
-  const tplKey = (st: Stage, label: string) => `${st}:${label}`;
+  const tplKey = (st: MailStage, label: string) => `${st}:${label}`;
   // Ready-made messages still shown for a stage (index kept: it points into TEMPLATES)
-  const visibleTpls = (st: Stage) => TEMPLATES[st].map((t, i) => ({ t, i })).filter(({ t }) => !hidden.includes(tplKey(st, t.label)));
+  const visibleTpls = (st: MailStage) => TEMPLATES[st].map((t, i) => ({ t, i })).filter(({ t }) => !hidden.includes(tplKey(st, t.label)));
 
-  const pickStage = (s: Stage) => {
+  const pickStage = (s: MailStage) => {
     setStage(s);
+    setTagF('');
     setSelected(new Set());
     setQ('');
     setCityF('');
@@ -280,6 +293,12 @@ export const EmailManagerView: React.FC<Props> = ({ leads, onUpdateLead, onShowT
   const selectFiltered = (on: boolean) => setSelected((p) => { const n = new Set(p); filtered.forEach((l) => (on ? n.add(l.id) : n.delete(l.id))); return n; });
 
   const advance = (l: Lead) => {
+    if (l.archive) {
+      if (!window.confirm(`Réactiver ${l.name} ? Le dossier revient dans son étape du pipeline.`)) return;
+      onUpdateLead({ ...l, archive: undefined, activities: [{ id: `act-${Date.now()}`, type: 'note', label: 'Dossier réactivé', date: "À l'instant" }, ...(l.activities || [])] });
+      setSelected((p) => { const n = new Set(p); n.delete(l.id); return n; });
+      return;
+    }
     const today = new Date().toISOString().slice(0, 10);
     const s = stageOf(l);
     if (s === 'lead') onUpdateLead({ ...l, meetingBooked: true });
@@ -519,7 +538,7 @@ export const EmailManagerView: React.FC<Props> = ({ leads, onUpdateLead, onShowT
   };
 
   const field = 'w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-stone-900/20';
-  const nextLabel: Record<Stage, string> = { lead: 'Passer en R1', r1: 'Passer en R2', r2: 'Passer en Mandat', mandat: 'Passer en Vente', vente: '' };
+  const nextLabel: Record<MailStage, string> = { lead: 'Passer en R1', r1: 'Passer en R2', r2: 'Passer en Mandat', mandat: 'Passer en Vente', vente: '', archive: 'Réactiver' };
 
   const initials = (n: string) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('') || '?';
   const first = targets[0] || chosen[0];
@@ -534,7 +553,8 @@ export const EmailManagerView: React.FC<Props> = ({ leads, onUpdateLead, onShowT
       .replace(/\{PrixEstime\}/g, () => e(first?.estimatedValue ? `${first.estimatedValue.toLocaleString('fr-FR')} €` : 'votre estimation'))
       .replace(/\{Motif\}/g, () => e(first?.motive || 'votre projet'));
   };
-  const stageStyle: Record<Stage, string> = {
+  const stageStyle: Record<MailStage, string> = {
+    archive: 'bg-stone-500',
     lead: 'bg-sky-500',
     r1: 'bg-amber-500',
     r2: 'bg-orange-500',
@@ -703,6 +723,16 @@ export const EmailManagerView: React.FC<Props> = ({ leads, onUpdateLead, onShowT
               <label className="flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-stone-600"><input type="checkbox" checked={onlyEmail} onChange={(e) => { setOnlyEmail(e.target.checked); setLimit(50); }} className="h-4 w-4" /> Avec e-mail valide</label>
             </div>
 
+            {stage === 'archive' && (
+              <div className="mb-3 flex flex-wrap items-center gap-1.5" aria-label="Filtrer les archivés par tag">
+                <span className="text-xs font-semibold text-stone-500">Tag :</span>
+                {[['', 'Tous', list.length] as [string, string, number], ...allArchiveTags(list).map((t) => [t, t, list.filter((l) => tagsOf(l).some((x) => sameTag(x, t))).length] as [string, string, number])]
+                  .filter(([t, , n]) => !t || n > 0)
+                  .map(([t, label, n]) => (
+                    <button key={label} type="button" aria-pressed={tagF === t} onClick={() => { setTagF(t); setLimit(50); }} className={`rounded-full border-2 px-3 py-1 text-xs font-bold ${tagF === t ? 'border-[#0B0F1F] bg-[#0B0F1F] text-white' : 'border-stone-300 bg-white text-stone-700 hover:bg-stone-50'}`}>{label} <span className="opacity-70">{n}</span></button>
+                  ))}
+              </div>
+            )}
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-sm">
               <label className="flex cursor-pointer items-center gap-2 font-semibold text-stone-700"><input type="checkbox" aria-label="Tout sélectionner" checked={allOn} onChange={() => selectFiltered(!allOn)} className="h-4 w-4" /> Tout sélectionner{filtered.length !== list.length ? ` (${filtered.length} résultat${filtered.length > 1 ? 's' : ''})` : ` (${filtered.length})`}</label>
               <span className="flex items-center gap-2">
@@ -725,6 +755,7 @@ export const EmailManagerView: React.FC<Props> = ({ leads, onUpdateLead, onShowT
                         <span className="block truncate text-[11px] text-stone-500">{l.city} • {l.propertyType} {l.surface} m²{l.estimatedValue ? ` • ${l.estimatedValue.toLocaleString('fr-FR')} €` : ''}</span>
                         <span className="mt-0.5 flex flex-wrap items-center gap-1">
                           {(() => { const a = leadAge(l.createdAtIso); return a ? <span className={`inline-block rounded-full border px-2 py-0.5 text-[10px] font-bold ${a.cls}`}>{a.label}</span> : null; })()}
+                          {stage === 'archive' && tagsOf(l).map((t) => <span key={t} className="rounded-full border border-stone-400 bg-stone-100 px-2 py-0.5 text-[10px] font-bold text-stone-800">{t}</span>)}
                           {sentLogs === null ? null : (() => { const lm = lastMail.get(l.id); return lm ? (
                             <span title={KIND_UI[lm.kind].hint} className="inline-flex items-center gap-1 text-[10px] font-semibold text-stone-600">✉️ Dernier mail :<span className={`rounded-md border-2 px-1.5 py-0.5 font-black uppercase ${KIND_UI[lm.kind].cls}`}>{KIND_UI[lm.kind].label}</span>{agoLabel(lm.t)} · {lm.n} envoyé{lm.n > 1 ? 's' : ''}</span>
                           ) : <span className="text-[10px] font-semibold text-stone-400">✉️ Aucun mail envoyé</span>; })()}

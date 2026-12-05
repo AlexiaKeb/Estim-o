@@ -1,4 +1,5 @@
 import { CHANNELS, leadChannel } from '../utils/channel';
+import { tagsOf } from '../utils/archiveTags';
 import { AUTO_FOLLOWUP_STEP, SECOND_FOLLOWUP_STEP } from '../data/autoFollowup';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, Loader2, Euro, TrendingUp, Users, CalendarCheck, FileSignature, BadgeCheck } from 'lucide-react';
@@ -197,8 +198,9 @@ export const StatsView: React.FC<{ leads: Lead[] }> = ({ leads }) => {
 
         <div>
           <p className="text-xs font-bold uppercase tracking-wider text-stone-500 mb-2">Coût pour obtenir…</p>
+          <p className="-mt-1 mb-2 text-[11px] text-stone-500">Les leads archivés restent comptés ici : ils ont été payés, l'archivage ne change pas le coût.</p>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            {([['un lead', L], ['une estimation', V], ['un mandat', M], ['une vente', S]] as Array<[string, number]>).map(([label, n]) => (
+            {([['un lead', s.received.length], ['une estimation', s.received.filter(hasVisit).length], ['un mandat', s.received.filter(hasMandate).length], ['une vente', s.received.filter(isSold).length]] as Array<[string, number]>).map(([label, n]) => (
               <div key={label} className="rounded-xl border border-stone-200 p-3 text-center"><p className="text-xl font-extrabold text-stone-900">{ratio(s.budget, n)}</p><p className="text-[11px] text-stone-500">{label}</p></div>
             ))}
           </div>
@@ -298,10 +300,18 @@ export const StatsView: React.FC<{ leads: Lead[] }> = ({ leads }) => {
           <p className="mt-3 text-xs text-stone-600">
             {s.archived.length === 0 ? 'Aucun dossier archivé sur la période.' : `Perdus à l'étape : ${(['lead', 'r1', 'r2', 'mandat', 'vente'] as const).map((k) => `${{ lead: 'Lead', r1: 'R1', r2: 'R2', mandat: 'Mandat', vente: 'Vente' }[k]} ${s.byStage[k] || 0}`).join(' • ')}`}
           </p>
+          {s.archived.length > 0 && (() => {
+            const c = new Map<string, number>();
+            s.archived.forEach((l) => tagsOf(l).forEach((t) => c.set(t, (c.get(t) || 0) + 1)));
+            const rows = Array.from(c.entries()).sort((a, b) => b[1] - a[1]);
+            return rows.length ? (
+              <p className="mt-3 flex flex-wrap gap-1.5 text-xs">{rows.map(([t, n]) => <span key={t} className="rounded-full border border-stone-300 bg-white px-2.5 py-1 font-bold text-stone-800">{t} <span className="text-stone-500">{n}</span></span>)}</p>
+            ) : null;
+          })()}
           {s.archived.length > 0 && (
             <ul className="mt-2 text-xs text-stone-700 space-y-1">
               {s.archived.slice(0, 6).map((l) => (
-                <li key={l.id}>• <strong className="uppercase">{l.name}</strong> ({l.city}) : {l.archive!.kind === 'mandat_perdu' ? 'mandat perdu' : 'archivé'}{l.archive!.reason ? `, ${l.archive!.reason}` : ''}</li>
+                <li key={l.id}>• <strong className="uppercase">{l.name}</strong> ({l.city}) : {l.archive!.kind === 'mandat_perdu' ? 'mandat perdu' : 'archivé'}{tagsOf(l).length ? `, ${tagsOf(l).join(' · ')}` : ''}</li>
               ))}
             </ul>
           )}

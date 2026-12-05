@@ -9,6 +9,8 @@ import { LeadCallFollowup } from './LeadCallFollowup';
 import { LeadContactEditor } from './LeadContactEditor';
 import { LeadVisitEditor } from './LeadVisitEditor';
 import { callbackState, lastCall, outcomeLabel } from '../utils/callbacks';
+import { allArchiveTags, tagsOf, sameTag } from '../utils/archiveTags';
+import { ArchiveTagDialog } from './ArchiveTagDialog';
 
 /** Rendez-vous R1 / R2 : date et heure, fixés à la main depuis la fiche (le R1 peut aussi venir de la réservation en ligne). */
 const VisitBox: React.FC<{ title: string; idPrefix: string; value?: { date: string; time?: string }; note?: string; onSave: (v: { date: string; time?: string } | undefined) => void }> = ({ title, idPrefix, value, note, onSave }) => {
@@ -170,6 +172,8 @@ export const CrmPipelineView: React.FC<Props> = ({
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'HOT' | 'WARM' | 'COLD'>('ALL');
+  const [archiveDlg, setArchiveDlg] = useState<{ lead: Lead; kind: 'mandat_perdu' | 'autre'; edit?: boolean } | null>(null);
+  const [archiveTagF, setArchiveTagF] = useState('');
   const [mandateFilter, setMandateFilter] = useState<'ALL' | 'lead' | 'r1' | 'r2' | 'mandat' | 'vente' | 'archive'>('ALL');
   const [activeTab, setActiveTab] = useState<'leads' | 'action_plan'>('leads');
   const [selectedLeadDrawer, setSelectedLeadDrawer] = useState<Lead | null>(null);
@@ -250,6 +254,7 @@ export const CrmPipelineView: React.FC<Props> = ({
     
     const matchesStatus = statusFilter === 'ALL' || l.status === statusFilter;
 
+    if (mandateFilter === 'archive' && archiveTagF && !tagsOf(l).some((t) => sameTag(t, archiveTagF))) return false;
     const matchesMandate = mandateFilter === 'archive' ? Boolean(l.archive) : !l.archive && (mandateFilter === 'ALL' || mandateFilter === stageOf(l));
 
     return matchesSearch && matchesStatus && matchesMandate;
@@ -283,19 +288,35 @@ export const CrmPipelineView: React.FC<Props> = ({
     if (t) setSelectedLeadDrawer(t);
   };
 
-  const archiveLead = (lead: Lead, kind: 'mandat_perdu' | 'autre') => {
-    const reason = window.prompt(kind === 'mandat_perdu' ? 'Mandat perdu : pourquoi ? (facultatif, par exemple « signé avec une autre agence »)' : 'Archiver ce dossier : motif ? (facultatif)', '');
-    if (reason === null) return;
+  const archiveLead = (lead: Lead, kind: 'mandat_perdu' | 'autre') => setArchiveDlg({ lead, kind });
+  const editArchiveTags = (lead: Lead) => setArchiveDlg({ lead, kind: lead.archive?.kind || 'autre', edit: true });
+  const confirmArchive = (tags: string[], note: string) => {
+    if (!archiveDlg) return;
+    const { lead, kind, edit } = archiveDlg;
+    setArchiveDlg(null);
     const today = new Date().toISOString().slice(0, 10);
-    const updated: Lead = {
-      ...lead,
-      archive: { date: today, kind, reason: reason.trim() || undefined, stage: stageOf(lead) },
-      activities: [{ id: `act-${Date.now()}`, type: 'note', label: `${kind === 'mandat_perdu' ? 'Mandat perdu' : 'Dossier archivé'}${reason.trim() ? ` : ${reason.trim()}` : ''}`, date: "À l'instant" }, ...(lead.activities || [])],
-    };
+    const summary = [tags.join(', '), note].filter(Boolean).join(' • ');
+    const updated: Lead = edit && lead.archive
+      ? { ...lead, archive: { ...lead.archive, tags, reason: note || undefined } }
+      : {
+          ...lead,
+          archive: { date: today, kind, reason: note || undefined, tags, stage: stageOf(lead) },
+          activities: [{ id: `act-${Date.now()}`, type: 'note', label: `${kind === 'mandat_perdu' ? 'Mandat perdu' : 'Dossier archivé'}${summary ? ` : ${summary}` : ''}`, date: "À l'instant" }, ...(lead.activities || [])],
+        };
     onUpdateLead?.(updated);
     setSelectedLeadDrawer(updated);
   };
 
+  const reactivate = (lead: Lead): Lead => ({
+    ...lead,
+    archive: undefined,
+    activities: [{ id: `act-${Date.now()}-${lead.id.slice(0, 4)}`, type: 'note', label: 'Dossier réactivé', date: "À l'instant" }, ...(lead.activities || [])],
+  });
+  const reactivateMany = (list: Lead[]) => {
+    if (!list.length || !window.confirm(`Réactiver ${list.length} dossier${list.length > 1 ? 's' : ''} ? Ils reviennent dans leur étape du pipeline.`)) return;
+    list.forEach((l) => onUpdateLead?.(reactivate(l)));
+    setSelectedIds((prev) => { const n = new Set(prev); list.forEach((l) => n.delete(l.id)); return n; });
+  };
   const restoreLead = (lead: Lead) => {
     const updated: Lead = {
       ...lead,
@@ -735,6 +756,17 @@ export const CrmPipelineView: React.FC<Props> = ({
                 </button>
               ))}
             </div>
+            {mandateFilter === 'archive' && archivedLeads.length > 0 && (
+              <div className="mt-3 flex flex-wrap items-center gap-2" aria-label="Filtrer les archivés par tag">
+                <span className="text-xs font-semibold text-stone-500">Tag :</span>
+                {[['', 'Tous'] as [string, string], ...allArchiveTags(archivedLeads).map((t) => [t, t] as [string, string])]
+                  .map(([t, label]) => ({ t, label, n: t ? archivedLeads.filter((l) => tagsOf(l).some((x) => sameTag(x, t))).length : archivedLeads.length }))
+                  .filter((c) => !c.t || c.n > 0)
+                  .map((c) => (
+                    <button key={c.label} type="button" aria-pressed={archiveTagF === c.t} onClick={() => setArchiveTagF(c.t)} className={`rounded-full border-2 px-3 py-1 text-xs font-bold ${archiveTagF === c.t ? 'border-[#0B0F1F] bg-[#0B0F1F] text-white' : 'border-stone-300 bg-white text-stone-700 hover:bg-stone-50'}`}>{c.label} <span className="opacity-70">{c.n}</span></button>
+                  ))}
+              </div>
+            )}
           </div>
 
           {/* Liste des dossiers : une carte par dossier (ordinateur et mobile) */}
@@ -757,6 +789,9 @@ export const CrmPipelineView: React.FC<Props> = ({
                   {selected.length > 0 && (
                     <>
                       <span className="text-sm font-semibold text-stone-600">{selected.length} sélectionné{selected.length > 1 ? 's' : ''}</span>
+                      {mandateFilter === 'archive' && (
+                        <button type="button" onClick={() => reactivateMany(selected.filter((l) => l.archive))} className="inline-flex items-center gap-2 rounded-full border-2 border-emerald-600 bg-emerald-50 px-4 py-2 text-sm font-bold text-emerald-800 hover:bg-emerald-100">↩ Réactiver ({selected.length})</button>
+                      )}
                       <button
                         type="button"
                         id="btn-bulk-delete"
@@ -851,6 +886,12 @@ export const CrmPipelineView: React.FC<Props> = ({
                       <p className="text-[10px] font-bold uppercase text-stone-400">Reçu le</p>
                       <p className="font-semibold text-stone-800">{lead.createdAtIso ? frDateTimeShort(lead.createdAtIso) : lead.createdAt}</p>
                     </div>
+                    {lead.archive && (
+                      <div className="col-span-2 sm:col-span-5">
+                        <p className="text-[10px] font-bold uppercase text-stone-400">Archivé le {frDate(lead.archive.date)}</p>
+                        <p className="mt-0.5 flex flex-wrap gap-1.5">{tagsOf(lead).length ? tagsOf(lead).map((t) => <span key={t} className="rounded-full border border-stone-400 bg-stone-100 px-2 py-0.5 text-[11px] font-bold text-stone-800">{t}</span>) : <span className="text-xs text-stone-400">Sans tag</span>}</p>
+                      </div>
+                    )}
                     <div className="col-span-2 sm:col-span-5">
                       <p className="text-[10px] font-bold uppercase text-stone-400">Dernier appel</p>
                       {lastCall(lead) ? (
@@ -871,6 +912,9 @@ export const CrmPipelineView: React.FC<Props> = ({
                         <Mail className="w-3.5 h-3.5" /> E-mail
                       </button>
                     )}
+                    {lead.archive && (
+                      <button type="button" onClick={() => reactivateMany([lead])} className="inline-flex items-center gap-1.5 rounded-full border-2 border-emerald-600 bg-emerald-50 px-4 py-2 text-xs font-bold text-emerald-800 hover:bg-emerald-100" title="Remettre ce dossier dans le pipeline">↩ Réactiver</button>
+                    )}
                     <button type="button" onClick={() => setSelectedLeadDrawer(lead)} className="inline-flex items-center gap-1 rounded-full bg-[#0B0F1F] hover:bg-[#2B4BFF] px-4 py-2 text-xs font-bold text-white" title="Ouvrir le dossier">
                       Dossier <ChevronRight className="w-3.5 h-3.5" />
                     </button>
@@ -886,6 +930,17 @@ export const CrmPipelineView: React.FC<Props> = ({
       </div>
 
       {/* FICHE DU DOSSIER : page pleine largeur */}
+      {archiveDlg && (
+        <ArchiveTagDialog
+          title={archiveDlg.edit ? 'Modifier les tags' : archiveDlg.kind === 'mandat_perdu' ? 'Mandat perdu : pourquoi ?' : 'Archiver ce dossier'}
+          known={allArchiveTags(archivedLeads)}
+          initialTags={archiveDlg.edit ? tagsOf(archiveDlg.lead) : []}
+          initialNote={archiveDlg.edit ? archiveDlg.lead.archive?.reason && !tagsOf(archiveDlg.lead).some((t) => sameTag(t, archiveDlg.lead.archive!.reason!)) ? archiveDlg.lead.archive.reason : '' : ''}
+          confirmLabel={archiveDlg.edit ? 'Enregistrer' : 'Archiver'}
+          onConfirm={confirmArchive}
+          onCancel={() => setArchiveDlg(null)}
+        />
+      )}
       {selectedLeadDrawer && (
         <div className="animate-in fade-in" ref={(el) => { if (el && lastOpened.current !== selectedLeadDrawer.id) { lastOpened.current = selectedLeadDrawer.id; window.scrollTo({ top: 0 }); } }}>
           <div className="sticky top-0 z-20 -mx-1 mb-3 flex flex-wrap items-center gap-2 bg-[#FFF7E6]/95 px-1 py-2 backdrop-blur">
@@ -938,9 +993,13 @@ export const CrmPipelineView: React.FC<Props> = ({
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-stone-300 bg-stone-100 p-3">
                   <p className="text-sm text-stone-800">
                     <strong>🗄️ {selectedLeadDrawer.archive.kind === 'mandat_perdu' ? 'Mandat perdu' : 'Dossier archivé'}</strong> le {frDate(selectedLeadDrawer.archive.date)}
-                    {selectedLeadDrawer.archive.reason ? ` • ${selectedLeadDrawer.archive.reason}` : ''}
+                    {selectedLeadDrawer.archive.reason && !tagsOf(selectedLeadDrawer).some((t) => sameTag(t, selectedLeadDrawer.archive!.reason!)) ? ` • ${selectedLeadDrawer.archive.reason}` : ''}
+                    {tagsOf(selectedLeadDrawer).map((t) => <span key={t} className="ml-1.5 inline-block rounded-full border border-stone-400 bg-white px-2 py-0.5 text-[11px] font-bold text-stone-800">{t}</span>)}
                   </p>
-                  <button type="button" onClick={() => restoreLead(selectedLeadDrawer)} className="text-xs font-bold underline text-stone-800">Réactiver le dossier</button>
+                  <span className="flex items-center gap-3">
+                    <button type="button" onClick={() => editArchiveTags(selectedLeadDrawer)} className="text-xs font-bold underline text-stone-800">Modifier les tags</button>
+                    <button type="button" onClick={() => restoreLead(selectedLeadDrawer)} className="text-xs font-bold underline text-stone-800">Réactiver le dossier</button>
+                  </span>
                 </div>
               )}
 
