@@ -177,6 +177,7 @@ export const CrmPipelineView: React.FC<Props> = ({
   const [mandateFilter, setMandateFilter] = useState<'ALL' | 'lead' | 'r1' | 'r2' | 'mandat' | 'vente' | 'archive'>('ALL');
   const [activeTab, setActiveTab] = useState<'leads' | 'action_plan'>('leads');
   const [selectedLeadDrawer, setSelectedLeadDrawer] = useState<Lead | null>(null);
+  const [callbacksOpen, setCallbacksOpen] = useState(false);
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [isChatExpanded, setIsChatExpanded] = useState(false);
   const [newTaskInput, setNewTaskInput] = useState('');
@@ -570,14 +571,52 @@ export const CrmPipelineView: React.FC<Props> = ({
           {(() => {
             const due = activeLeads.filter((l) => ['overdue', 'today'].includes(callbackState(l)));
             const late = due.filter((l) => callbackState(l) === 'overdue').length;
-            return due.length > 0 ? (
-              <p className="mt-2 inline-flex items-center gap-2 rounded-full bg-[#FFD60A] px-3 py-1 text-xs font-extrabold text-[#0B0F1F]">
-                📞 {due.length} rappel{due.length > 1 ? 's' : ''} à faire{late > 0 ? ` (dont ${late} en retard)` : ''}
-              </p>
-            ) : null;
+            const planned = activeLeads.filter((l) => l.callbackDate).length;
+            if (planned === 0) return null;
+            return (
+              <button type="button" id="btn-open-callbacks" onClick={() => setCallbacksOpen((o) => !o)} aria-expanded={callbacksOpen} className="mt-2 inline-flex items-center gap-2 rounded-full bg-[#FFD60A] px-3 py-1.5 text-xs font-extrabold text-[#0B0F1F] hover:brightness-95">
+                📞 {due.length > 0 ? `${due.length} rappel${due.length > 1 ? 's' : ''} à faire${late > 0 ? ` (dont ${late} en retard)` : ''}` : `${planned} rappel${planned > 1 ? 's' : ''} programmé${planned > 1 ? 's' : ''}`}
+                <span aria-hidden="true">{callbacksOpen ? '▲' : '▼'}</span>
+              </button>
+            );
           })()}
         </div>
       </div>
+
+      {callbacksOpen && (() => {
+        const rows = activeLeads
+          .filter((l) => l.callbackDate)
+          .sort((a, b) => `${a.callbackDate} ${a.callbackTime || '00:00'}`.localeCompare(`${b.callbackDate} ${b.callbackTime || '00:00'}`));
+        return (
+          <div className="rounded-3xl border-2 border-[#0B0F1F] bg-white p-4 sm:p-5 shadow-[4px_4px_0_#0B0F1F]">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-base font-extrabold text-stone-900">Rappels en cours ({rows.length})</h2>
+              <button type="button" onClick={() => setCallbacksOpen(false)} className="rounded-full border border-stone-300 px-3 py-1 text-xs font-bold text-stone-700 hover:bg-stone-100">Fermer</button>
+            </div>
+            <p className="mt-1 text-xs text-stone-600">Du plus ancien au plus lointain. Touchez un nom pour ouvrir le dossier.</p>
+            <ul className="mt-3 divide-y divide-stone-100">
+              {rows.map((l) => {
+                const st = callbackState(l);
+                const lc = lastCall(l);
+                return (
+                  <li key={l.id} className="flex flex-wrap items-center gap-2 py-2.5 hover:bg-stone-50">
+                    <button type="button" onClick={() => { setCallbacksOpen(false); setSelectedLeadDrawer(l); }} className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1 text-left">
+                      <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-extrabold ${st === 'overdue' ? 'bg-red-100 text-red-800 border border-red-500' : st === 'today' ? 'bg-amber-100 text-amber-900 border border-amber-500' : 'bg-sky-50 text-sky-800 border border-sky-300'}`}>
+                        {st === 'overdue' ? 'En retard · ' : st === 'today' ? "Aujourd'hui · " : ''}{frDate(l.callbackDate)}{l.callbackTime ? ` à ${l.callbackTime}` : ''}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-bold text-stone-900">{l.name}{l.city ? ` · ${cityLabel(l.city)}` : ''}</span>
+                        {lc && <span className="block truncate text-xs text-stone-600">{outcomeLabel(lc.outcome)}{lc.note ? ` — ${lc.note}` : ''}</span>}
+                      </span>
+                    </button>
+                    {l.phone && <a href={`tel:${l.phone.replace(/\s/g, '')}`} className="shrink-0 rounded-full border border-stone-300 px-3 py-1 text-xs font-bold text-stone-800 hover:bg-stone-100">📞 {l.phone}</a>}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        );
+      })()}
 
       {/* Indicateurs */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
