@@ -102,6 +102,9 @@ export const ArticlesView: React.FC = () => {
   const [saving, setSaving] = useState(false);
   const [preview, setPreview] = useState(false);
   const [dirty, setDirty] = useState(false);
+  const [aiTopic, setAiTopic] = useState('');
+  const [aiCat, setAiCat] = useState('');
+  const [aiBusy, setAiBusy] = useState(false);
   const [tagsEnabled, setTagsEnabled] = useState(true);
   const [featuredEnabled, setFeaturedEnabled] = useState(true);
   const [tagInput, setTagInput] = useState('');
@@ -184,6 +187,25 @@ export const ArticlesView: React.FC = () => {
       flash(false, 'Serveur injoignable.');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const generateWithAi = async () => {
+    if (aiBusy) return;
+    setAiBusy(true);
+    try {
+      const res = await fetch('/api/articles/generate', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ topic: aiTopic, category: aiCat }) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.article) return flash(false, data.error || "La génération a échoué.");
+      const a = data.article;
+      setDraft({ ...EMPTY, title: a.title, category: a.category || 'Conseils', intro: a.intro || '', blocks: a.blocks || [], metaTitle: a.metaTitle || '', description: a.description || '', tags: a.tags || [] });
+      setDirty(true);
+      setAiTopic('');
+      flash(true, "Brouillon généré par l'IA : relisez-le, corrigez ce que vous voulez, ajoutez une photo, puis enregistrez ou publiez.");
+    } catch {
+      flash(false, 'Serveur injoignable.');
+    } finally {
+      setAiBusy(false);
     }
   };
 
@@ -271,6 +293,20 @@ export const ArticlesView: React.FC = () => {
           </button>
         </div>
         {Notice}
+        <div className="rounded-3xl border-2 border-[#0B0F1F] bg-white p-5 space-y-3 shadow-[4px_4px_0_#0B0F1F]">
+          <p className="text-base font-extrabold text-stone-900">✨ Écrire un article avec l'IA</p>
+          <p className="text-sm text-stone-700">Donnez un sujet (ou laissez vide : l'IA en propose un). Elle prépare un brouillon complet que vous relisez avant de publier. Rien n'est publié automatiquement.</p>
+          <div className="flex flex-wrap gap-2">
+            <input value={aiTopic} onChange={(e) => setAiTopic(e.target.value)} maxLength={300} placeholder="Ex : Que faire avant la première visite acheteur ?" aria-label="Sujet de l'article" className="min-w-[14rem] flex-1 rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-sm" />
+            <select value={aiCat} onChange={(e) => setAiCat(e.target.value)} aria-label="Catégorie" className="rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-sm font-semibold">
+              <option value="">Catégorie : au choix de l'IA</option>
+              {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+            </select>
+            <button type="button" id="btn-ai-article" onClick={generateWithAi} disabled={aiBusy} className="inline-flex items-center gap-2 rounded-xl border-[3px] border-[#0B0F1F] bg-[#FFD60A] px-4 py-2.5 text-sm font-black text-[#0B0F1F] disabled:opacity-60">
+              {aiBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : '✨'} {aiBusy ? 'Rédaction en cours (30 à 60 s)…' : "Générer l'article"}
+            </button>
+          </div>
+        </div>
         {builtIn.length > 0 && (
           <div className="rounded-3xl border border-amber-200 bg-amber-50 p-5 space-y-3">
             <p className="text-sm text-amber-900">

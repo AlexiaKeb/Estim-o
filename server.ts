@@ -3204,6 +3204,54 @@ async function startServer() {
     res.json({ article: data });
   });
 
+  // AI draft of a blog article (never saved nor published here: the advisor reads, edits and saves it herself)
+  app.post("/api/articles/generate", requireAgent, rateLimit("article-generate", 20, 10 * 60 * 1000), async (req: Request, res: Response) => {
+    if (!isClaudeConfigured()) return res.status(503).json({ error: "L'IA n'est pas configurée sur le serveur (clé ANTHROPIC_API_KEY manquante)." });
+    const topic = String(req.body?.topic || "").trim().slice(0, 300);
+    const cats = ["Conseils", "Estimation", "Marché", "Préparer sa vente", "Vendre", "Quartiers"];
+    const category = cats.includes(String(req.body?.category)) ? String(req.body.category) : "";
+    const schema = {
+      type: "object",
+      additionalProperties: false,
+      required: ["title", "metaTitle", "description", "category", "tags", "intro", "blocks"],
+      properties: {
+        title: { type: "string" },
+        metaTitle: { type: "string" },
+        description: { type: "string" },
+        category: { type: "string", enum: cats },
+        tags: { type: "array", items: { type: "string" } },
+        intro: { type: "string" },
+        blocks: {
+          type: "array",
+          items: {
+            type: "object",
+            additionalProperties: false,
+            required: ["type", "text", "items"],
+            properties: { type: { type: "string", enum: ["h2", "p", "ul"] }, text: { type: "string" }, items: { type: "array", items: { type: "string" } } },
+          },
+        },
+      },
+    };
+    try {
+      const out = await claudeJson<any>({
+        system: `Tu rédiges des articles de blog pour Céline LEVRAT, conseillère immobilière indépendante (NOVEA Immobilier) à Lyon et dans le Beaujolais. Public : propriétaires qui envisagent de vendre. Ton chaleureux, clair et rassurant, vouvoiement, phrases courtes, zéro jargon commercial. Article de 800 à 1 100 mots, utile et concret, pensé pour Google (un mot-clé principal naturel dans le titre, l'introduction et un intertitre). Structure : une introduction (2-3 phrases, dans le champ intro), puis 5 à 7 sections : un bloc h2 suivi de 1 à 3 blocs p, et au maximum 2 listes ul dans tout l'article (items = les puces, text = vide). Pour les blocs h2 et p, items est un tableau vide. Termine par un h2 de conclusion et un p qui invite simplement à demander une estimation en ligne offerte sur le site, sans pression. RÈGLES STRICTES : n'invente aucun fait, chiffre, pourcentage, prix au m², délai moyen, statistique, loi ou date précise, ni témoignage, ni exemple de vente réelle ; reste sur des conseils généraux et des critères qualitatifs, et pour tout point réglementaire renvoie à « la réglementation en vigueur » ou à un professionnel (notaire, diagnostiqueur) sans citer de montant ni de seuil. Écris « offerte » et jamais « gratuit(e) ». N'écris jamais « net vendeur ». Pas d'urgence artificielle, pas de promesse de résultat. metaTitle : 55 caractères maximum. description : 150 caractères maximum. tags : 3 à 6 mots-clés courts en minuscules. title : 100 caractères maximum.`,
+        messages: [{ role: "user", content: topic ? `Écris l'article sur ce sujet : ${topic}${category ? `\nCatégorie : ${category}` : ""}` : `Choisis toi-même un sujet utile pour des propriétaires qui préparent une vente à Lyon ou dans le Beaujolais${category ? `, dans la catégorie « ${category} »` : ""}, puis écris l'article.` }],
+        schema,
+        maxTokens: 8000,
+        timeoutMs: 90000,
+        effort: "medium",
+      });
+      const blocks = (Array.isArray(out?.blocks) ? out.blocks : [])
+        .map((b: any) => (b.type === "ul" ? { type: "ul", items: (b.items || []).filter(Boolean) } : { type: b.type, text: String(b.text || "") }))
+        .filter((b: any) => (b.type === "ul" ? b.items.length : b.text.trim()));
+      if (!out?.title || blocks.length < 3) return res.status(502).json({ error: "L'IA n'a pas renvoyé un article exploitable, réessayez." });
+      res.json({ article: { title: out.title, metaTitle: out.metaTitle, description: out.description, category: category || out.category, tags: out.tags || [], intro: out.intro, blocks } });
+    } catch (err) {
+      console.warn("Article generation failed:", (err as any)?.message);
+      res.status(502).json({ error: "La génération a échoué ou a pris trop de temps, réessayez dans un instant." });
+    }
+  });
+
   const saveArticle = async (req: Request, res: Response, id: string | null) => {
     const client = getSupabaseAdmin();
     if (!client) return res.status(503).json({ error: "Supabase non configuré" });
