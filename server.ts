@@ -1042,7 +1042,8 @@ async function startServer() {
     try { ics = Buffer.from(String(req.query.d || ""), "base64url").toString("utf8").replace(/\r?\n/g, "\r\n"); } catch { /* invalid */ }
     if (!ics.startsWith("BEGIN:VCALENDAR") || ics.length > 8000 || !ics.includes("BEGIN:VEVENT")) return res.status(400).type("text/plain").send("Evenement invalide");
     res.setHeader("Content-Type", "text/calendar; charset=utf-8");
-    res.setHeader("Content-Disposition", 'inline; filename="rappel.ics"');
+    // Computer: downloaded as a file (Safari/Mac opens Calendar by itself, other browsers offer to open it); iPhone/iPad: inline opens the Calendar sheet
+    res.setHeader("Content-Disposition", `${req.query.dl === "1" ? "attachment" : "inline"}; filename="rappel.ics"`);
     res.setHeader("Cache-Control", "no-store");
     res.send(ics);
   });

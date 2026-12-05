@@ -47,7 +47,7 @@ export const LeadCallFollowup: React.FC<{ lead: Lead; onUpdate: (l: Lead) => voi
 
   const AgendaButtons: React.FC<{ target: Lead }> = ({ target }) => (
     <span className="inline-flex flex-wrap items-center gap-2">
-      <button type="button" onClick={() => openInDeviceCalendar(target, dossierUrl)} className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#0B0F1F] bg-[#FFD60A] px-3 py-1.5 text-xs font-extrabold text-[#0B0F1F] hover:brightness-95" title="Ouvre l'application Calendrier de l'iPhone avec l'événement prêt à enregistrer">📅 Ajouter à l'agenda iPhone</button>
+      <button type="button" onClick={() => openInDeviceCalendar(target, dossierUrl)} className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#0B0F1F] bg-[#FFD60A] px-3 py-1.5 text-xs font-extrabold text-[#0B0F1F] hover:brightness-95" title="Ouvre l'application Calendrier (iPhone, iPad, Mac) avec l'événement prêt à enregistrer">📅 Ajouter à mon agenda</button>
       <a href={googleCalendarUrl(target, dossierUrl)} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-stone-600 underline">Google Agenda</a>
     </span>
   );

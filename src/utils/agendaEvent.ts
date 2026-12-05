@@ -91,5 +91,17 @@ export const openInDeviceCalendar = (lead: Lead, dossierUrl: string) => {
   let bin = '';
   bytes.forEach((b) => { bin += String.fromCharCode(b); });
   const d = btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  window.location.assign(`/api/agenda.ics?d=${d}`);
+  const isIos = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (isIos) {
+    window.location.assign(`/api/agenda.ics?d=${d}`);
+    return;
+  }
+  // Ordinateur (Mac, Windows) : téléchargement du .ics, qui s'ouvre dans Calendrier / Outlook
+  const a = document.createElement('a');
+  a.href = `/api/agenda.ics?d=${d}&dl=1`;
+  a.download = 'rappel.ics';
+  a.style.display = 'none';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => a.remove(), 1000);
 };
