@@ -50,18 +50,36 @@ export const googleCalendarUrl = (lead: Lead, dossierUrl: string): string => {
   return `https://calendar.google.com/calendar/render?${q.toString()}`;
 };
 
-const esc = (t: string) => t.replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+const esc = (t: string) => t.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+
+/** « 2026-12-08 » + « 09:00 » (+ minutes) → heure locale de Paris au format iCal, sans conversion (AAAAMMJJTHHMMSS) */
+const parisLocalStamp = (date: string, time: string, addMin = 0): string => {
+  const [y, m, d] = date.split('-').map(Number);
+  const [hh, mm] = time.split(':').map(Number);
+  const t = new Date(Date.UTC(y, m - 1, d, hh, mm + addMin));
+  const p2 = (n: number) => String(n).padStart(2, '0');
+  return `${t.getUTCFullYear()}${p2(t.getUTCMonth() + 1)}${p2(t.getUTCDate())}T${p2(t.getUTCHours())}${p2(t.getUTCMinutes())}00`;
+};
+
+/** Fuseau Europe/Paris (heure d'été / d'hiver) pour que l'agenda affiche et modifie bien l'heure de Paris, pas « GMT ». */
+const VTIMEZONE_PARIS = [
+  'BEGIN:VTIMEZONE', 'TZID:Europe/Paris',
+  'BEGIN:DAYLIGHT', 'TZOFFSETFROM:+0100', 'TZOFFSETTO:+0200', 'TZNAME:CEST', 'DTSTART:19700329T020000', 'RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU', 'END:DAYLIGHT',
+  'BEGIN:STANDARD', 'TZOFFSETFROM:+0200', 'TZOFFSETTO:+0100', 'TZNAME:CET', 'DTSTART:19701025T030000', 'RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU', 'END:STANDARD',
+  'END:VTIMEZONE',
+];
 
 /** Fichier .ics (Apple Agenda, Outlook…) avec une alarme 10 minutes avant. */
 export const icsFile = (lead: Lead, dossierUrl: string): string => {
   const e = eventOf(lead, dossierUrl);
   return [
     'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Agent Estimation//Rappel//FR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+    ...VTIMEZONE_PARIS,
     'BEGIN:VEVENT',
     `UID:rappel-${lead.id}-${lead.callbackDate}@agent-estimation.fr`,
     `DTSTAMP:${stamp(new Date())}`,
-    `DTSTART:${stamp(e.start)}`,
-    `DTEND:${stamp(e.end)}`,
+    `DTSTART;TZID=Europe/Paris:${parisLocalStamp(lead.callbackDate!, lead.callbackTime || DEFAULT_TIME)}`,
+    `DTEND;TZID=Europe/Paris:${parisLocalStamp(lead.callbackDate!, lead.callbackTime || DEFAULT_TIME, DURATION_MIN)}`,
     `SUMMARY:${esc(e.title)}`,
     `DESCRIPTION:${esc(e.details)}`,
     'TRANSP:OPAQUE',
