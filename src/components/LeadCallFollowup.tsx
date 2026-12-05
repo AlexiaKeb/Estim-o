@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Phone, CalendarClock, Check } from 'lucide-react';
 import type { Lead, CallLogEntry } from '../types';
 import { frDate } from '../utils/stage';
-import { googleCalendarUrl, downloadIcs } from '../utils/agendaEvent';
+import { googleCalendarUrl, openInDeviceCalendar } from '../utils/agendaEvent';
 import { OUTCOMES, outcomeLabel, todayParis, addDays, callbackState } from '../utils/callbacks';
 
 const fmt = (iso: string) => new Date(iso).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' });
@@ -39,8 +39,8 @@ export const LeadCallFollowup: React.FC<{ lead: Lead; onUpdate: (l: Lead) => voi
 
   const AgendaButtons: React.FC<{ target: Lead }> = ({ target }) => (
     <span className="inline-flex flex-wrap items-center gap-2">
-      <a href={googleCalendarUrl(target, dossierUrl)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#0B0F1F] bg-white px-3 py-1.5 text-xs font-extrabold text-[#0B0F1F] hover:bg-stone-50">📅 Ajouter à mon agenda</a>
-      <button type="button" onClick={() => downloadIcs(target, dossierUrl)} className="text-xs font-semibold text-stone-600 underline">Apple / Outlook (.ics)</button>
+      <button type="button" onClick={() => openInDeviceCalendar(target, dossierUrl)} className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#0B0F1F] bg-[#FFD60A] px-3 py-1.5 text-xs font-extrabold text-[#0B0F1F] hover:brightness-95" title="Ouvre l'application Calendrier de l'iPhone avec l'événement prêt à enregistrer">📅 Ajouter à l'agenda iPhone</button>
+      <a href={googleCalendarUrl(target, dossierUrl)} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-stone-600 underline">Google Agenda</a>
     </span>
   );
 

@@ -81,3 +81,21 @@ export const downloadIcs = (lead: Lead, dossierUrl: string) => {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
+
+/**
+ * iPhone / iPad : on envoie l'événement au serveur qui le renvoie en « text/calendar », ce qui ouvre directement
+ * la fenêtre « Ajouter à l'agenda » de l'application Calendrier. Sur ordinateur, le fichier se télécharge.
+ */
+export const openInDeviceCalendar = (lead: Lead, dossierUrl: string) => {
+  const form = document.createElement('form');
+  form.method = 'POST';
+  form.action = '/api/agenda.ics';
+  form.target = '_self';
+  form.style.display = 'none';
+  const add = (k: string, v: string) => { const i = document.createElement('input'); i.type = 'hidden'; i.name = k; i.value = v; form.appendChild(i); };
+  add('ics', icsFile(lead, dossierUrl));
+  add('name', lead.name || 'contact');
+  document.body.appendChild(form);
+  form.submit();
+  setTimeout(() => form.remove(), 2000);
+};

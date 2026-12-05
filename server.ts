@@ -304,6 +304,9 @@ async function startServer() {
     }),
   );
 
+  // Form posts (the "add to my iPhone calendar" button sends a small form so Safari opens the Calendar sheet)
+  app.use(express.urlencoded({ extended: false, limit: "64kb" }));
+
   // --- Advisor authentication (server-side session, HttpOnly cookie) ---
   app.set("trust proxy", 1);
   app.disable("x-powered-by");
@@ -1031,6 +1034,17 @@ async function startServer() {
   });
 
   // What was actually sent: subject and message with the contact's data filled in
+  // Hands an .ics event back inline so iPhone/iPad Safari opens the Calendar "add event" sheet directly
+  app.post("/api/agenda.ics", requireAgent, rateLimit("agenda-ics", 60, 10 * 60 * 1000), (req: Request, res: Response) => {
+    const ics = typeof req.body?.ics === "string" ? req.body.ics.replace(/\r?\n/g, "\r\n") : "";
+    if (!ics.startsWith("BEGIN:VCALENDAR") || ics.length > 20000 || !ics.includes("BEGIN:VEVENT")) return res.status(400).type("text/plain").send("Evenement invalide");
+    const name = String(req.body?.name || "rappel").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "rappel";
+    res.setHeader("Content-Type", "text/calendar; charset=utf-8");
+    res.setHeader("Content-Disposition", `inline; filename="rappel-${name}.ics"`);
+    res.setHeader("Cache-Control", "no-store");
+    res.send(ics);
+  });
+
   // Delivery state of one sent e-mail, asked to Resend (final states are kept in memory to spare the API)
   type Delivery = { key: string; label: string; detail: string };
   const deliveryCache = new Map<string, Delivery>();
