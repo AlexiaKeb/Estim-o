@@ -737,7 +737,7 @@ export const CrmPipelineView: React.FC<Props> = ({
 
             <div className="flex items-center gap-2 overflow-x-auto scrollbar-none pb-0.5">
               {([
-                ['ALL', 'Tous', activeLeads.length, 'bg-stone-700'],
+                ['ALL', 'En cours', activeLeads.length, 'bg-stone-700'],
                 ['lead', 'Leads', pipeLeads.length, 'bg-sky-500'],
                 ['r1', 'R1', pipeVisits.length, 'bg-amber-500'],
                 ['r2', 'R2', pipeR2.length, 'bg-orange-500'],
@@ -756,6 +756,7 @@ export const CrmPipelineView: React.FC<Props> = ({
                 </button>
               ))}
             </div>
+            <p className="mt-2 px-1 text-xs font-semibold text-stone-500">{leads.length} dossier{leads.length > 1 ? 's' : ''} reçu{leads.length > 1 ? 's' : ''} au total = {activeLeads.length} en cours + {archivedLeads.length} archivé{archivedLeads.length > 1 ? 's' : ''}</p>
             {mandateFilter === 'archive' && archivedLeads.length > 0 && (
               <div className="mt-3 flex flex-wrap items-center gap-2" aria-label="Filtrer les archivés par tag">
                 <span className="text-xs font-semibold text-stone-500">Tag :</span>
