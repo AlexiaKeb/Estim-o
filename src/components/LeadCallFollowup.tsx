@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Phone, CalendarClock, Check } from 'lucide-react';
+import { Phone, CalendarClock, Check, Trash2 } from 'lucide-react';
 import type { Lead, CallLogEntry } from '../types';
 import { frDate } from '../utils/stage';
 import { googleCalendarUrl, openInDeviceCalendar } from '../utils/agendaEvent';
@@ -32,6 +32,11 @@ export const LeadCallFollowup: React.FC<{ lead: Lead; onUpdate: (l: Lead) => voi
     setNote('');
     setNext('');
     setNextTime('');
+  };
+
+  const removeEntry = (id: string) => {
+    if (!window.confirm('Supprimer cette ligne du suivi des appels ?')) return;
+    onUpdate({ ...lead, callLog: log.filter((c) => c.id !== id) });
   };
 
   const setCallback = (d: string) => onUpdate({ ...lead, callbackDate: d, ...(d ? {} : { callbackTime: '' }) });
@@ -98,9 +103,12 @@ export const LeadCallFollowup: React.FC<{ lead: Lead; onUpdate: (l: Lead) => voi
       ) : (
         <ul className="divide-y divide-stone-100">
           {log.map((c) => (
-            <li key={c.id} className="py-2 text-sm">
-              <p className="font-semibold text-stone-900">{outcomeLabel(c.outcome)} <span className="text-xs font-normal text-stone-500">• {fmt(c.at)}</span></p>
-              {c.note && <p className="text-stone-700">{c.note}</p>}
+            <li key={c.id} className="py-2 text-sm flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="font-semibold text-stone-900">{outcomeLabel(c.outcome)} <span className="text-xs font-normal text-stone-500">• {fmt(c.at)}</span></p>
+                {c.note && <p className="text-stone-700">{c.note}</p>}
+              </div>
+              <button type="button" onClick={() => removeEntry(c.id)} aria-label="Supprimer cette ligne" title="Supprimer cette ligne" className="shrink-0 rounded-lg border border-stone-300 p-2 text-stone-500 hover:border-red-500 hover:text-red-600"><Trash2 className="w-4 h-4" /></button>
             </li>
           ))}
         </ul>
