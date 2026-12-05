@@ -97,8 +97,8 @@ export const StatsView: React.FC<{ leads: Lead[] }> = ({ leads }) => {
   const s = useMemo(() => {
     const from = periodStart(period);
     const received = leads.filter((l) => !from || !l.createdAtIso || new Date(l.createdAtIso) >= from);
-    // Les dossiers archivés (hors zone, mandat perdu…) ne comptent ni dans les leads ni dans les coûts : ils ont leur bloc à part
-    const inPeriod = received.filter((l) => !l.archive);
+    // Tous les leads reçus comptent, archivés compris : ils ont tous été payés. Le bloc « archivés » détaille seulement ce qui a été mis de côté.
+    const inPeriod = received;
     const visits = inPeriod.filter(hasVisit);
     const mandates = inPeriod.filter(hasMandate);
     const sales = inPeriod.filter(isSold);
@@ -198,8 +198,7 @@ export const StatsView: React.FC<{ leads: Lead[] }> = ({ leads }) => {
 
         <div>
           <p className="text-xs font-bold uppercase tracking-wider text-stone-500 mb-2">Coût pour obtenir…</p>
-          <p className="-mt-1 mb-2 text-[11px] text-stone-500">Les leads archivés restent comptés ici : ils ont été payés, l'archivage ne change pas le coût.</p>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             {([['un lead', s.received.length], ['une estimation', s.received.filter(hasVisit).length], ['un mandat', s.received.filter(hasMandate).length], ['une vente', s.received.filter(isSold).length]] as Array<[string, number]>).map(([label, n]) => (
               <div key={label} className="rounded-xl border border-stone-200 p-3 text-center"><p className="text-xl font-extrabold text-stone-900">{ratio(s.budget, n)}</p><p className="text-[11px] text-stone-500">{label}</p></div>
             ))}
