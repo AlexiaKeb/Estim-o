@@ -5,11 +5,11 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, Loader2, Euro, TrendingUp, Users, CalendarCheck, FileSignature, BadgeCheck } from 'lucide-react';
 import { Lead } from '../types';
 
-type Period = 'month' | '3m' | '12m' | 'all';
+type Period = 'month' | '3m' | 'year' | 'all';
 const PERIODS: Array<[Period, string]> = [
   ['month', 'Ce mois'],
   ['3m', '3 derniers mois'],
-  ['12m', '12 derniers mois'],
+  ['year', `Année ${new Date().getFullYear()}`],
   ['all', 'Depuis le début'],
 ];
 
@@ -22,7 +22,7 @@ function periodStart(p: Period): Date | null {
   const now = new Date();
   if (p === 'month') return new Date(now.getFullYear(), now.getMonth(), 1);
   if (p === '3m') return new Date(now.getFullYear(), now.getMonth() - 2, 1);
-  if (p === '12m') return new Date(now.getFullYear(), now.getMonth() - 11, 1);
+  if (p === 'year') return new Date(now.getFullYear(), 0, 1);
   return null;
 }
 
