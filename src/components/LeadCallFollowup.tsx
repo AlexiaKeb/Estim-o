@@ -94,7 +94,6 @@ export const LeadCallFollowup: React.FC<{ lead: Lead; onUpdate: (l: Lead) => voi
           <input type="date" value={next} min={todayParis()} onChange={(e) => setNext(e.target.value)} aria-label="Choisir une date de rappel" className="rounded-lg border border-stone-300 px-2 py-1 text-sm" />
           {next && <input type="time" value={nextTime} onChange={(e) => setNextTime(e.target.value)} aria-label="Heure du rappel (facultative)" className="rounded-lg border border-stone-300 px-2 py-1 text-sm" />}
           {next && <button type="button" onClick={() => setNext('')} className="text-xs underline text-stone-500">sans rappel</button>}
-          {next && <AgendaButtons target={{ ...lead, callbackDate: next, callbackTime: nextTime, callLog: note.trim() ? [{ id: 'draft', at: new Date().toISOString(), outcome, note: note.trim() }, ...log] : log }} />}
         </div>
         <button type="button" id="btn-save-call" onClick={() => save(!!next)} className="inline-flex items-center gap-2 rounded-xl border-[3px] border-[#0B0F1F] bg-[#FFD60A] px-4 py-2 text-sm font-black text-[#0B0F1F] shadow-[3px_3px_0_#0B0F1F]">
           <Phone className="w-4 h-4" /> {next ? "Enregistrer et ajouter à l'agenda" : "Enregistrer l'appel"}
