@@ -5,12 +5,12 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, Loader2, Euro, TrendingUp, Users, CalendarCheck, FileSignature, BadgeCheck } from 'lucide-react';
 import { Lead } from '../types';
 
-type Period = 'month' | '3m' | 'year' | 'all';
+type Period = 'month' | '3m' | 'year' | 'lastyear';
 const PERIODS: Array<[Period, string]> = [
   ['month', 'Ce mois'],
   ['3m', '3 derniers mois'],
   ['year', `Année ${new Date().getFullYear()}`],
-  ['all', 'Depuis le début'],
+  ['lastyear', `Année ${new Date().getFullYear() - 1}`],
 ];
 
 const eur = (n: number) => `${Math.round(n).toLocaleString('fr-FR')} €`;
@@ -23,7 +23,13 @@ function periodStart(p: Period): Date | null {
   if (p === 'month') return new Date(now.getFullYear(), now.getMonth(), 1);
   if (p === '3m') return new Date(now.getFullYear(), now.getMonth() - 2, 1);
   if (p === 'year') return new Date(now.getFullYear(), 0, 1);
+  if (p === 'lastyear') return new Date(now.getFullYear() - 1, 0, 1);
   return null;
+}
+
+/** Fin (exclue) de la période ; null = jusqu'à aujourd'hui */
+function periodEnd(p: Period): Date | null {
+  return p === 'lastyear' ? new Date(new Date().getFullYear(), 0, 1) : null;
 }
 
 const isSold = (l: Lead) => Boolean(l.mandate?.soldDate);
@@ -96,7 +102,13 @@ export const StatsView: React.FC<{ leads: Lead[] }> = ({ leads }) => {
 
   const s = useMemo(() => {
     const from = periodStart(period);
-    const received = leads.filter((l) => !from || !l.createdAtIso || new Date(l.createdAtIso) >= from);
+    const to = periodEnd(period);
+    const received = leads.filter((l) => {
+      if (!from) return true;
+      if (!l.createdAtIso) return !to;
+      const d = new Date(l.createdAtIso);
+      return d >= from && (!to || d < to);
+    });
     // Tous les leads reçus comptent, archivés compris : ils ont tous été payés. Le bloc « archivés » détaille seulement ce qui a été mis de côté.
     const inPeriod = received;
     const visits = inPeriod.filter(hasVisit);
@@ -104,7 +116,7 @@ export const StatsView: React.FC<{ leads: Lead[] }> = ({ leads }) => {
     const sales = inPeriod.filter(isSold);
     const revenue = sales.reduce((a, l) => a + saleFee(l), 0);
     const fromKey = from ? monthKey(from) : '';
-    const budget = Object.entries(spend || {}).filter(([k]) => !fromKey || k >= fromKey).reduce((a, [, v]) => a + (Number(v) || 0), 0);
+    const budget = Object.entries(spend || {}).filter(([k]) => (!fromKey || k >= fromKey) && (!to || k < monthKey(to))).reduce((a, [, v]) => a + (Number(v) || 0), 0);
     const ads = inPeriod.filter(isAds);
     const archived = received.filter((l) => l.archive);
     const lostMandates = archived.filter((l) => l.archive?.kind === 'mandat_perdu');
